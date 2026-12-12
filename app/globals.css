@@ -174,7 +174,7 @@
 }
 
 a { @apply transition-colors duration-150; }
-a:hover { @apply text-accentTeal; }
+a:hover { color: var(--accent-cool); }
 
 @media (max-width: 767px) {
   body { @apply text-sm; }
@@ -260,4 +260,3 @@ a:hover { @apply text-accentTeal; }
 .animate-marquee:hover {
   animation-play-state: paused;
 }
-
