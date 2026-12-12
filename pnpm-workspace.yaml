@@ -79,7 +79,8 @@ overrides:
   #    jsdom@29 只接受 ^7.25.0；跨 major 亦違反 major 上界原則。維持 7.x 修補版。
   "undici": ">=7.29.1 <8"
   "@grpc/grpc-js": ">=1.13.6 <2"
-  "cross-spawn": ">=7.0.6 <8"
+  "cross-spawn": ">=7.1.0 <8"
+  "websocket-driver": ">=0.8.0 <1"
   "express": ">=4.21.2 <5"
   "cookie": ">=0.7.2 <1"
 

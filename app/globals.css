@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@config "../tailwind.config.js";
+@import "tailwindcss";
 
 @layer base {
   :root {
@@ -174,10 +173,10 @@
 }
 
 a { @apply transition-colors duration-150; }
-a:hover { @apply text-accentTeal; }
+a:hover { color: var(--accent-cool); }
 
 @media (max-width: 767px) {
-  body { @apply text-sm; }
+  body { font-size: 0.875rem; }
   ::-webkit-scrollbar { width: 2px; height: 2px; }
 }
 
@@ -260,4 +259,3 @@ a:hover { @apply text-accentTeal; }
 .animate-marquee:hover {
   animation-play-state: paused;
 }
-
