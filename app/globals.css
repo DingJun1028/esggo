@@ -28,7 +28,7 @@
     --accent-cool: #0d9488;
     --accent-cool-hover: #0f766e;
     --accent-cool-soft: rgba(13, 148, 136, 0.1);
-    --accent-warm: #ea580c;
+    --accent-warm: #ea5800;
     --accent-warm-hover: #c2410c;
     --accent-warm-soft: rgba(234, 88, 12, 0.1);
 
@@ -177,7 +177,7 @@ a { @apply transition-colors duration-150; }
 a:hover { color: var(--accent-cool); }
 
 @media (max-width: 767px) {
-  body { @apply text-sm; }
+  body { font-size: 0.875rem; }
   ::-webkit-scrollbar { width: 2px; height: 2px; }
 }
 
