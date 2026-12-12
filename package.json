@@ -17,7 +17,7 @@
     "dev": "next dev",
     "build": "cross-env NEXT_TELEMETRY_DISABLED=1 NODE_OPTIONS=--max-old-space-size=1536 tsx scripts/validate-env.ts 2>/dev/null || true && next build",
     "dev:vinext": "vite dev --config vite.config.mjs",
-    "build:vinext": "vite build --config vite.config.mjs",
+    "build:vinext": "cross-env ESGGO_CLOUDFLARE_BUILD=1 vite build --config vite.config.mjs",
     "deploy:cloudflare": "vinext-cloudflare deploy",
     "start": "bash -c 'set -a; source .env 2>/dev/null; set +a; next start -H 0.0.0.0'",
     "lint": "ts-node scripts/celestial-gate.ts",
