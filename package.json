@@ -168,7 +168,7 @@
     "unzipper": ">=0.12.5 <1",
     "cookie": "^0.7.2",
     "sqlite3>node-gyp": ">=13.2.0 <14",
-    "@genkit-ai/core>zod": ">=3.25.0 <4"
+    "@genkit-ai/core>zod": ">=4.6.6 <5"
   },
   "overrides": {
     "undici": "^7.30.1",
@@ -200,6 +200,6 @@
     "unzipper": ">=0.12.5 <1",
     "cookie": "^0.7.2",
     "sqlite3>node-gyp": ">=13.2.0 <14",
-    "@genkit-ai/core>zod": ">=3.25.0 <4"
+    "@genkit-ai/core>zod": ">=4.6.6 <5"
   }
 }
