@@ -8,6 +8,9 @@ on:
       - "ftg-*"
     paths:
       - "apps/ftg-tours-website/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "package.json"
 
 jobs:
   build-and-deploy:
