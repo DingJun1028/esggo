@@ -24,7 +24,7 @@ const EMPTY = {
 };
 
 const FIELD_CLASS =
-  'w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base';
+  'w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base';
 
 export default function ContactSection({ ctaTitle, ctaSub, features }) {
   const { t } = useLanguage();

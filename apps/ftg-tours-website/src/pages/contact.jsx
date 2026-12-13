@@ -92,7 +92,7 @@ export default function Contact() {
     }
   };
 
-  const inputCls = 'w-full px-4 py-3 text-base rounded-xl border border-gray-300 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition';
+  const inputCls = 'w-full px-4 py-3 text-base rounded-xl border border-gray-300 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition';
   const labelCls = 'block text-sm font-semibold text-ftg-forest mb-2';
 
   return (
