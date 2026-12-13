@@ -9,14 +9,14 @@
     "preview": "vite preview --port 4173"
   },
   "dependencies": {
-    "vue": "^3.5.43",
-    "vue-router": "^5.4.0"
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
-    "@vitejs/plugin-vue": "^6.0.9",
-    "autoprefixer": "^10.6.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "autoprefixer": "^10.7.1",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.3.3"
+    "vite": "^8.4.2"
   }
 }
