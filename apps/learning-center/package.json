@@ -26,7 +26,7 @@
     "eslint": "^10.12.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "jsdom": "^30.1.2",
+    "jsdom": "^31.1.0",
     "postcss": "^8.5.34",
     "@tailwindcss/postcss": "^4.3.3",
     "tailwindcss": "^4.3.3",
