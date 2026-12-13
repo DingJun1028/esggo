@@ -20,15 +20,15 @@
   // domain 擴到 esggo.co / www.esggo.co（或另建 app 加 bypass）才會 200。
   "routes": [
     {
-      "pattern": "web.esggo.co",
+      "pattern": "web.esggo.co/*",
       "zone_name": "esggo.co"
     },
     {
-      "pattern": "esggo.co",
+      "pattern": "esggo.co/*",
       "zone_name": "esggo.co"
     },
     {
-      "pattern": "www.esggo.co",
+      "pattern": "www.esggo.co/*",
       "zone_name": "esggo.co"
     }
   ]

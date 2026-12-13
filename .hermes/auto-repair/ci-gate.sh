@@ -34,6 +34,17 @@ fi
 MODE="gate"
 if [ "${1:-}" = "--list" ]; then MODE="list"; SHA="${2:-HEAD}"; else SHA="${1:-HEAD}"; fi
 
+# Resolve the ref to a full commit SHA ONCE, before any request: check-runs and
+# statuses are fetched in separate calls, and a branch/tag name could move
+# between them, mixing two commits' verdicts (fail-open). Fail closed (exit 2)
+# when the ref cannot be resolved.
+RESOLVED_SHA="$(gh api "repos/$REPO/commits/$SHA" --jq '.sha' 2>/dev/null)" || RESOLVED_SHA=""
+if [ -z "$RESOLVED_SHA" ]; then
+  echo "CIGATE: cannot resolve commit for ref '$SHA' in $REPO — 拒絕判定"
+  exit 2
+fi
+SHA="$RESOLVED_SHA"
+
 # `gh api` writes its JSON error body to STDOUT (rc=1) and only the one-line
 # human message to stderr. A bare `2>/dev/null` therefore hides the message but
 # still lets the error JSON flow into the parser below, where it was read as a
@@ -43,7 +54,7 @@ if [ "${1:-}" = "--list" ]; then MODE="list"; SHA="${2:-HEAD}"; else SHA="${1:-H
 fetch_checks_raw() {
   gh api "repos/$REPO/commits/$SHA/check-runs" \
     --paginate \
-    --jq '.check_runs[] | "\(.name)|\(.status)|\(.conclusion // "")"'
+    --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv'
 }
 
 # Legacy commit *statuses* (posted by external GitHub Apps such as Vercel) are a
@@ -56,7 +67,7 @@ fetch_checks_raw() {
 fetch_statuses_raw() {
   gh api "repos/$REPO/commits/$SHA/status" \
     --paginate \
-    --jq '.statuses[] | if .state == "pending" then "\(.context)|pending|" else "\(.context)|completed|\(.state)" end'
+    --jq '.statuses[] | if .state == "pending" then [.context, "pending", ""] else [.context, "completed", .state] end | @tsv'
 }
 
 fetch_checks() {
@@ -113,7 +124,7 @@ if [ "$MODE" = "list" ]; then
     echo "CIGATE: check-runs 取得失敗（gh api rc=$list_rc）"
     exit 2
   fi
-  while IFS='|' read -r name status concl; do
+  while IFS=$'\t' read -r name status concl; do
     [ -z "$name" ] && continue
     printf '  %-42s %-12s %s\n' "$name" "$status" "$concl"
   done <<< "$list_body"
@@ -143,7 +154,7 @@ while :; do
     echo "CIGATE: check-runs 取得失敗（gh api rc=$fetch_rc）— 拒絕判定，不輸出任何綠燈結論"
     exit 2
   fi
-  while IFS='|' read -r name status concl; do
+  while IFS=$'\t' read -r name status concl; do
     [ -z "$name" ] && continue
     # 自我排除：gate 自己的 check-run 在整個輪詢期間都是 in_progress，
     # 不排除就會「永遠等 1 個＝自己」直到 600s 逾時（自我輪詢死鎖）。
@@ -153,7 +164,7 @@ while :; do
         PENDING+=("$name") ;;
       completed)
         case "$concl" in
-          success|neutral|skipped) GREEN+=("$name|$concl") ;;
+          success|neutral|skipped) GREEN+=("$name"$'\t'"$concl") ;;
           # `cancelled` (and `timed_out`/`action_required`/`stale`) are NOT
           # repairable by our workflows — SonarCloud runs as an external GitHub
           # App with no workflow file in this repo, so `auto-repair.yml` (which
@@ -167,10 +178,10 @@ while :; do
             # again (so the exemption can never become a silent pass).
             wl_reason="$(flaky_reason "$name" "$concl" "$SCRIPT_DIR")"
             if [ -n "$wl_reason" ]; then
-              WARNED+=("$name|$concl|$wl_reason")
+              WARNED+=("$name"$'\t'"$concl"$'\t'"$wl_reason")
               echo "CIGATE: WARN  $name ($concl) allowed by known-flaky: $wl_reason"
             else
-              MANUAL+=("$name|$concl")
+              MANUAL+=("$name"$'\t'"$concl")
             fi ;;
           # failure-class conclusions are normally RED (hard rule). Exception:
           # an explicit known-flaky entry for THIS name with THIS conclusion
@@ -182,13 +193,13 @@ while :; do
           *)
             wl_reason="$(flaky_reason "$name" "$concl" "$SCRIPT_DIR")"
             if [ -n "$wl_reason" ]; then
-              WARNED+=("$name|$concl|$wl_reason")
+              WARNED+=("$name"$'\t'"$concl"$'\t'"$wl_reason")
               echo "CIGATE: WARN  $name ($concl) allowed by known-flaky: $wl_reason"
             else
-              RED+=("$name|$concl")
+              RED+=("$name"$'\t'"$concl")
             fi ;;
         esac ;;
-      *) RED+=("$name|status=$status") ;;
+      *) RED+=("$name"$'\t'"status=$status") ;;
     esac
   done <<< "$checks_raw"
 
@@ -212,10 +223,10 @@ done
 
 echo
 echo "==================== CI ALL-GREEN GATE ===================="
-for g in ${GREEN[@]+"${GREEN[@]}"}; do  IFS='|' read -r n c <<<"$g"; printf '  PASS  %-42s %s\n' "$n" "$c"; done
-for r in ${RED[@]+"${RED[@]}"};   do  IFS='|' read -r n c <<<"$r"; printf '  FAIL  %-42s %s\n' "$n" "$c"; done
-for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS='|' read -r n c <<<"$m"; printf '  ASK   %-42s %s (外部服務，需人工 re-run)\n' "$n" "$c"; done
-for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS='|' read -r n c r <<<"$w"; printf '  WARN  %-42s %s (known-flaky 例外，非綠燈)\n' "$n" "$c"; [ -n "$r" ] && printf '        └─ 理由: %s\n' "$r"; done
+for g in ${GREEN[@]+"${GREEN[@]}"}; do  IFS=$'\t' read -r n c <<<"$g"; printf '  PASS  %-42s %s\n' "$n" "$c"; done
+for r in ${RED[@]+"${RED[@]}"};   do  IFS=$'\t' read -r n c <<<"$r"; printf '  FAIL  %-42s %s\n' "$n" "$c"; done
+for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS=$'\t' read -r n c <<<"$m"; printf '  ASK   %-42s %s (外部服務，需人工 re-run)\n' "$n" "$c"; done
+for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS=$'\t' read -r n c r <<<"$w"; printf '  WARN  %-42s %s (known-flaky 例外，非綠燈)\n' "$n" "$c"; [ -n "$r" ] && printf '        └─ 理由: %s\n' "$r"; done
 for p in ${PENDING[@]+"${PENDING[@]}"}; do printf '  WAIT  %s\n' "$p"; done
 echo "--------------------------------------------------------"
 
@@ -235,7 +246,7 @@ if [ ${#MANUAL[@]} -gt 0 ]; then
   echo "CIGATE VERDICT: 待人工確認 ⚠  → 有外部服務檢查未通過，不得直接開下一個 PR"
   echo ""
   echo "需要人工處理（自動修復無法觸及）："
-  for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS='|' read -r n c <<<"$m"; echo "  - $n ($c)"; done
+  for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS=$'\t' read -r n c <<<"$m"; echo "  - $n ($c)"; done
   echo ""
   echo "選項："
   echo "  a) GitHub UI 對該 check 按 Re-run jobs"
@@ -256,7 +267,7 @@ if [ ${#WARNED[@]} -gt 0 ]; then
   echo "CIGATE VERDICT: 條件式放行 ⚠  → 遠端 checks 並非全綠（${#WARNED[@]} 項為已記錄例外）"
   echo ""
   echo "以下 check 在 GitHub 上確實不是綠燈，僅因列入 known-flaky 白名單而未被阻擋："
-  for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS='|' read -r n c r <<<"$w"; echo "  - $n ($c)"; done
+  for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS=$'\t' read -r n c r <<<"$w"; echo "  - $n ($c)"; done
   echo ""
   echo "白名單: .hermes/auto-repair/ci-gate-known-flaky.txt（狀態一變即自動失效）"
   echo "注意: 這不是全綠。若要真正解除，須修復該服務本身（見上列理由中的根因）。"
