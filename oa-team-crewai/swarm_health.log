@@ -30,3 +30,6 @@
 [2026-12-13 20:00:00 CST] [swarm-health] Hermes proxy 8645: CLOSED (no listener; socket connect_ex 10035 timeout after 2.004s; HTTP 000; 8642/8644 listening PID 37696, /health HTTP 200)
 [2026-12-13 20:00:00 CST] [swarm-health] crew.jsonc: AGENTS=30 OK, TASKS=5 OK, MECE 5x6 OK, sha256=097a99068d88a121be33d0e68936cc4473ec45fd9f7b1e85cd963fe64b3a6573, 5T gate PASS
 [2026-12-13 20:00:00 CST] [swarm-health] 繁中報告已落檔: swarm-health-report-2026-12-13T2000.md (origin: /c/Users/dingj/esggo/oa-team-crewai/)
+[2026-12-13 21:00:00 CST] [swarm-health] Hermes proxy 8645: CLOSED (no listener; socket connect_ex 10061 refused immediate; HTTP 000; 8642/8644 listening PID 37696, /health HTTP 200)
+[2026-12-13 21:00:00 CST] [swarm-health] crew.jsonc: AGENTS=30 OK, TASKS=5 OK, MECE 5x6 OK, sha256=097a99068d88a121be33d0e68936cc4473ec45fd9f7b1e85cd963fe64b3a6573, 5T gate PASS
+[2026-12-13 21:00:00 CST] [swarm-health] 繁中報告已落檔: swarm-health-report-2026-12-13T2100.md (origin: /c/Users/dingj/esggo/oa-team-crewai/)
