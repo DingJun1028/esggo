@@ -4,7 +4,7 @@
 // 內容與 next.config.ts 完全一致（僅移除型別標註）。
 const nextConfig = {
   reactStrictMode: true,
-  serverExternalPackages: ['googleapis-common', 'googleapis', 'gaxios', '@google/genai', 'ioredis', 'pg'],
+  serverExternalPackages: ['googleapis-common', 'googleapis', 'gaxios', '@google/genai', 'ioredis', 'pg', 'unzipper'],
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -32,7 +32,7 @@ const nextConfig = {
       },
     ],
   },
-  output: "standalone",
+  ...(process.env.ESGGO_CLOUDFLARE_BUILD !== "1" ? { output: "standalone" } : {}),
   transpilePackages: ["motion"],
   webpack: (config, { dev, isServer }) => {
     // 1. Handle HMR disabling
