@@ -82,27 +82,27 @@ export default function CtaForm({ ctaTitle, ctaSub, features }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-6">
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formCompany')}</label>
-            <input name="company" value={form.company} onChange={handleChange} required placeholder={t('contact.formCompanyPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="company" value={form.company} onChange={handleChange} required placeholder={t('contact.formCompanyPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formContact')}</label>
-            <input name="contact_name" value={form.contact_name} onChange={handleChange} required placeholder={t('contact.formContactPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="contact_name" value={form.contact_name} onChange={handleChange} required placeholder={t('contact.formContactPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formEmail')}</label>
-            <input name="email" type="email" value={form.email} onChange={handleChange} required placeholder={t('contact.formEmailPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="email" type="email" value={form.email} onChange={handleChange} required placeholder={t('contact.formEmailPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formPhone')}</label>
-            <input name="phone" value={form.phone} onChange={handleChange} placeholder={t('contact.formPhonePlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="phone" value={form.phone} onChange={handleChange} placeholder={t('contact.formPhonePlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formParticipants')}</label>
-            <input name="participants" value={form.participants} onChange={handleChange} placeholder={t('contact.formParticipantsPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="participants" value={form.participants} onChange={handleChange} placeholder={t('contact.formParticipantsPlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formActivityType')}</label>
-            <select name="activity_type" value={form.activity_type} onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base">
+            <select name="activity_type" value={form.activity_type} onChange={handleChange} required className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base">
               <option value="">{t('contact.formSelectOption')}</option>
               <option value="corporate-travel">{t('products.corpTravel')}</option>
               <option value="family-day">{t('products.familyDay')}</option>
@@ -115,11 +115,11 @@ export default function CtaForm({ ctaTitle, ctaSub, features }) {
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formDate')}</label>
-            <input name="preferred_date" type="date" value={form.preferred_date} onChange={handleChange} className="w-full min-w-0 max-w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="preferred_date" type="date" value={form.preferred_date} onChange={handleChange} className="w-full min-w-0 max-w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
           <div className="min-w-0">
             <label className="block text-sm font-semibold text-ftg-forest mb-2">{t('contact.formMessage')}</label>
-            <input name="message" value={form.message} onChange={handleChange} placeholder={t('contact.formMessagePlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-none transition text-base" />
+            <input name="message" value={form.message} onChange={handleChange} placeholder={t('contact.formMessagePlaceholder')} className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:ring-2 focus:ring-ftg-green focus:border-ftg-green outline-hidden transition text-base" />
           </div>
         </div>
 
