@@ -11,6 +11,11 @@
 #   - 全綠 → exit 0，可開下一個 PR
 #   - 有紅燈 → 印出每個失敗 check + 可操作建議，exit 1（呼叫端必須停下修復）
 #
+# 資料來源：同時讀 /commits/{sha}/check-runs 與 /commits/{sha}/status ——
+# 外部 GitHub App（如 Vercel）只寫 commit status，不寫 check-run；
+# 只讀 check-runs 會對它們全盲（實測 PR #1432: combined_state=failure
+# 卻被判真全綠）。同名 context 在兩個來源結論不同時保留兩列 → fail closed。
+#
 # 用法：
 #   .hermes/auto-repair/ci-gate.sh                 # 檢查當前分支的 HEAD commit
 #   .hermes/auto-repair/ci-gate.sh <sha>           # 檢查特定 commit
@@ -29,6 +34,17 @@ fi
 MODE="gate"
 if [ "${1:-}" = "--list" ]; then MODE="list"; SHA="${2:-HEAD}"; else SHA="${1:-HEAD}"; fi
 
+# Resolve the ref to a full commit SHA ONCE, before any request: check-runs and
+# statuses are fetched in separate calls, and a branch/tag name could move
+# between them, mixing two commits' verdicts (fail-open). Fail closed (exit 2)
+# when the ref cannot be resolved.
+RESOLVED_SHA="$(gh api "repos/$REPO/commits/$SHA" --jq '.sha' 2>/dev/null)" || RESOLVED_SHA=""
+if [ -z "$RESOLVED_SHA" ]; then
+  echo "CIGATE: cannot resolve commit for ref '$SHA' in $REPO — 拒絕判定"
+  exit 2
+fi
+SHA="$RESOLVED_SHA"
+
 # `gh api` writes its JSON error body to STDOUT (rc=1) and only the one-line
 # human message to stderr. A bare `2>/dev/null` therefore hides the message but
 # still lets the error JSON flow into the parser below, where it was read as a
@@ -38,11 +54,24 @@ if [ "${1:-}" = "--list" ]; then MODE="list"; SHA="${2:-HEAD}"; else SHA="${1:-H
 fetch_checks_raw() {
   gh api "repos/$REPO/commits/$SHA/check-runs" \
     --paginate \
-    --jq '.check_runs[] | "\(.name)|\(.status)|\(.conclusion // "")"'
+    --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | @tsv'
+}
+
+# Legacy commit *statuses* (posted by external GitHub Apps such as Vercel) are a
+# DIFFERENT API surface from check-runs. Reading only /check-runs made the gate
+# blind to them — real incident: PR #1432 head 7968c8b3c had combined_state=
+# failure via status "Vercel|failure" while every check-run was green, and the
+# gate still printed 真全綠 ✅. Fetch both surfaces and merge; sort -u dedupes
+# identical rows, and if one context shows up green in one surface and red in
+# the other both rows survive -> fail closed.
+fetch_statuses_raw() {
+  gh api "repos/$REPO/commits/$SHA/status" \
+    --paginate \
+    --jq '.statuses[] | if .state == "pending" then [.context, "pending", ""] else [.context, "completed", .state] end | @tsv'
 }
 
 fetch_checks() {
-  local body rc
+  local body rc sbody src
   body="$(fetch_checks_raw 2>/dev/null)"; rc=$?
   if [ "$rc" -ne 0 ]; then
     # A body that is JSON (starts with { or [) is the API error envelope.
@@ -51,7 +80,14 @@ fetch_checks() {
     esac
     return "$rc"
   fi
-  printf '%s' "$body" | sort -u
+  sbody="$(fetch_statuses_raw 2>/dev/null)"; src=$?
+  if [ "$src" -ne 0 ]; then
+    case "$sbody" in
+      \{*|\[*) echo "CIGATE-FETCH-ERROR(status) $(printf '%s' "$sbody" | tr -d '\n' | cut -c1-300)" ;;
+    esac
+    return "$src"
+  fi
+  printf '%s\n%s\n' "$body" "$sbody" | sed '/^$/d' | sort -u
 }
 
 # --- known-flaky allow-list -------------------------------------------------
@@ -88,7 +124,7 @@ if [ "$MODE" = "list" ]; then
     echo "CIGATE: check-runs 取得失敗（gh api rc=$list_rc）"
     exit 2
   fi
-  while IFS='|' read -r name status concl; do
+  while IFS=$'\t' read -r name status concl; do
     [ -z "$name" ] && continue
     printf '  %-42s %-12s %s\n' "$name" "$status" "$concl"
   done <<< "$list_body"
@@ -118,7 +154,7 @@ while :; do
     echo "CIGATE: check-runs 取得失敗（gh api rc=$fetch_rc）— 拒絕判定，不輸出任何綠燈結論"
     exit 2
   fi
-  while IFS='|' read -r name status concl; do
+  while IFS=$'\t' read -r name status concl; do
     [ -z "$name" ] && continue
     # 自我排除：gate 自己的 check-run 在整個輪詢期間都是 in_progress，
     # 不排除就會「永遠等 1 個＝自己」直到 600s 逾時（自我輪詢死鎖）。
@@ -128,7 +164,7 @@ while :; do
         PENDING+=("$name") ;;
       completed)
         case "$concl" in
-          success|neutral|skipped) GREEN+=("$name|$concl") ;;
+          success|neutral|skipped) GREEN+=("$name"$'\t'"$concl") ;;
           # `cancelled` (and `timed_out`/`action_required`/`stale`) are NOT
           # repairable by our workflows — SonarCloud runs as an external GitHub
           # App with no workflow file in this repo, so `auto-repair.yml` (which
@@ -142,14 +178,28 @@ while :; do
             # again (so the exemption can never become a silent pass).
             wl_reason="$(flaky_reason "$name" "$concl" "$SCRIPT_DIR")"
             if [ -n "$wl_reason" ]; then
-              WARNED+=("$name|$concl|$wl_reason")
+              WARNED+=("$name"$'\t'"$concl"$'\t'"$wl_reason")
               echo "CIGATE: WARN  $name ($concl) allowed by known-flaky: $wl_reason"
             else
-              MANUAL+=("$name|$concl")
+              MANUAL+=("$name"$'\t'"$concl")
             fi ;;
-          *) RED+=("$name|$concl") ;;
+          # failure-class conclusions are normally RED (hard rule). Exception:
+          # an explicit known-flaky entry for THIS name with THIS conclusion
+          # downgrades to WARN — intended for external GitHub App statuses that
+          # no in-repo workflow can ever repair (e.g. retired Vercel). The
+          # verdict still prints 條件式放行 ⚠ and lists the check as NOT green,
+          # so this can never masquerade as 真全綠 ✅. If the live conclusion no
+          # longer matches the entry, it stays RED (fail closed).
+          *)
+            wl_reason="$(flaky_reason "$name" "$concl" "$SCRIPT_DIR")"
+            if [ -n "$wl_reason" ]; then
+              WARNED+=("$name"$'\t'"$concl"$'\t'"$wl_reason")
+              echo "CIGATE: WARN  $name ($concl) allowed by known-flaky: $wl_reason"
+            else
+              RED+=("$name"$'\t'"$concl")
+            fi ;;
         esac ;;
-      *) RED+=("$name|status=$status") ;;
+      *) RED+=("$name"$'\t'"status=$status") ;;
     esac
   done <<< "$checks_raw"
 
@@ -173,10 +223,10 @@ done
 
 echo
 echo "==================== CI ALL-GREEN GATE ===================="
-for g in ${GREEN[@]+"${GREEN[@]}"}; do  IFS='|' read -r n c <<<"$g"; printf '  PASS  %-42s %s\n' "$n" "$c"; done
-for r in ${RED[@]+"${RED[@]}"};   do  IFS='|' read -r n c <<<"$r"; printf '  FAIL  %-42s %s\n' "$n" "$c"; done
-for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS='|' read -r n c <<<"$m"; printf '  ASK   %-42s %s (外部服務，需人工 re-run)\n' "$n" "$c"; done
-for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS='|' read -r n c r <<<"$w"; printf '  WARN  %-42s %s (known-flaky 例外，非綠燈)\n' "$n" "$c"; [ -n "$r" ] && printf '        └─ 理由: %s\n' "$r"; done
+for g in ${GREEN[@]+"${GREEN[@]}"}; do  IFS=$'\t' read -r n c <<<"$g"; printf '  PASS  %-42s %s\n' "$n" "$c"; done
+for r in ${RED[@]+"${RED[@]}"};   do  IFS=$'\t' read -r n c <<<"$r"; printf '  FAIL  %-42s %s\n' "$n" "$c"; done
+for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS=$'\t' read -r n c <<<"$m"; printf '  ASK   %-42s %s (外部服務，需人工 re-run)\n' "$n" "$c"; done
+for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS=$'\t' read -r n c r <<<"$w"; printf '  WARN  %-42s %s (known-flaky 例外，非綠燈)\n' "$n" "$c"; [ -n "$r" ] && printf '        └─ 理由: %s\n' "$r"; done
 for p in ${PENDING[@]+"${PENDING[@]}"}; do printf '  WAIT  %s\n' "$p"; done
 echo "--------------------------------------------------------"
 
@@ -196,7 +246,7 @@ if [ ${#MANUAL[@]} -gt 0 ]; then
   echo "CIGATE VERDICT: 待人工確認 ⚠  → 有外部服務檢查未通過，不得直接開下一個 PR"
   echo ""
   echo "需要人工處理（自動修復無法觸及）："
-  for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS='|' read -r n c <<<"$m"; echo "  - $n ($c)"; done
+  for m in ${MANUAL[@]+"${MANUAL[@]}"}; do IFS=$'\t' read -r n c <<<"$m"; echo "  - $n ($c)"; done
   echo ""
   echo "選項："
   echo "  a) GitHub UI 對該 check 按 Re-run jobs"
@@ -217,7 +267,7 @@ if [ ${#WARNED[@]} -gt 0 ]; then
   echo "CIGATE VERDICT: 條件式放行 ⚠  → 遠端 checks 並非全綠（${#WARNED[@]} 項為已記錄例外）"
   echo ""
   echo "以下 check 在 GitHub 上確實不是綠燈，僅因列入 known-flaky 白名單而未被阻擋："
-  for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS='|' read -r n c r <<<"$w"; echo "  - $n ($c)"; done
+  for w in ${WARNED[@]+"${WARNED[@]}"}; do IFS=$'\t' read -r n c r <<<"$w"; echo "  - $n ($c)"; done
   echo ""
   echo "白名單: .hermes/auto-repair/ci-gate-known-flaky.txt（狀態一變即自動失效）"
   echo "注意: 這不是全綠。若要真正解除，須修復該服務本身（見上列理由中的根因）。"
