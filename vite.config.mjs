@@ -51,6 +51,34 @@ function libPathsFallback() {
   };
 }
 
+function optionalAwsSdkS3Stub() {
+  const moduleId = '\0esggo:optional-aws-sdk-client-s3';
+
+  return {
+    name: 'esggo:optional-aws-sdk-client-s3',
+    enforce: 'pre',
+    resolveId(source) {
+      return source === '@aws-sdk/client-s3' ? moduleId : null;
+    },
+    load(id) {
+      if (id !== moduleId) return null;
+
+      return `
+        export class GetObjectCommand {
+          constructor() {
+            throw new Error('S3-backed unzipper input is not supported in Cloudflare Workers');
+          }
+        }
+        export class HeadObjectCommand {
+          constructor() {
+            throw new Error('S3-backed unzipper input is not supported in Cloudflare Workers');
+          }
+        }
+      `;
+    },
+  };
+}
+
 // vinext + Cloudflare Workers 設定（App Router）。
 // 原名 vite.vinext.config.mjs —— vinext CLI 的 findViteConfigPath 僅依 Vite 預設
 // precedence（vite.config.js > .mjs > .ts）偵測，故改為標準檔名。
@@ -62,6 +90,7 @@ function libPathsFallback() {
 export default defineConfig({
   plugins: [
     libPathsFallback(),
+    optionalAwsSdkS3Stub(),
     vinext({
       // ISR / data cache 落 KV（vinext 偵測到 ISR 後必填，否則拒絕部署）。
       // binding VINEXT_KV_CACHE 由 wrangler.web.jsonc 定義、namespace 需先建立。
