@@ -2,9 +2,8 @@
    改為本地 @font-face 子集（Vite 會內聯到 bundle 頂端），見 src/fonts.css 的說明。 */
 @import './fonts.css';
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.js";
 
 @layer base {
   html {
