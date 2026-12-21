@@ -174,6 +174,19 @@ const g3 = group('FR-03 LLM 自動標籤', [
 ]);
 
 // ── NFR-01 ≤ 200ms 端到端延遲 ──
+// 計時先 warmup 一次，再取 3 次樣本的中位數，避免 CI runner 瞬間負載
+// 造成單次量測 flaky；200ms 門檻不變。fn(i)：warmup 時 i=-1，樣本 i=0..2。
+const medianMs = async (fn) => {
+  await fn(-1);
+  const samples = [];
+  for (let i = 0; i < 3; i++) {
+    const start = performance.now();
+    await fn(i);
+    samples.push(performance.now() - start);
+  }
+  samples.sort((a, b) => a - b);
+  return { ms: samples[1], samples };
+};
 const g4 = group('NFR-01 端到端延遲 ≤ 200ms (通典門檻)', [
   test('readMemory 本地 500 筆 ≤ 200ms', async () => {
     const { tmp, ops, PATHS } = await setupOps();
@@ -181,29 +194,24 @@ const g4 = group('NFR-01 端到端延遲 ≤ 200ms (通典門檻)', [
     for (let i = 0; i < 500; i++) {
       await lb.appendMemory({ ts: `2026-10-08 ${String(i%24).padStart(2,'0')}:00:00`, event: 'test', n: i });
     }
-    const start = Date.now();
-    await ops.recall();
-    const ms = Date.now() - start;
-    assert.ok(ms <= 200, `readMemory 500 筆耗時 ${ms}ms 超過 200ms 門檻`);
+    const { ms, samples } = await medianMs(() => ops.recall());
+    assert.ok(ms <= 200, `readMemory 500 筆中位數耗時 ${ms.toFixed(1)}ms（樣本 ${samples.map(s => s.toFixed(1)).join('/')}ms）超過 200ms 門檻`);
     await fs.rm(tmp, { recursive: true });
   }),
   test('tagSkill 本地 ≤ 200ms', async () => {
     const { tmp, ops } = await setupOps();
     await ops.growSkill('perf-test', 'x', []);
-    const start = Date.now();
-    await ops.tagSkill('perf-test', ['agent:13', 'lifecycle:active', 'platform:vps']);
-    const ms = Date.now() - start;
-    assert.ok(ms <= 200, `tagSkill 耗時 ${ms}ms 超過 200ms`);
+    // 每輪用不同標籤，確保量到實際新增而非重複標籤的空轉
+    const { ms, samples } = await medianMs((i) => ops.tagSkill('perf-test', [`agent:${13 + i}`, `lifecycle:run${i}`, `platform:run${i}`]));
+    assert.ok(ms <= 200, `tagSkill 中位數耗時 ${ms.toFixed(1)}ms（樣本 ${samples.map(s => s.toFixed(1)).join('/')}ms）超過 200ms`);
     await fs.rm(tmp, { recursive: true });
   }),
   test('listTags 本地 ≤ 200ms', async () => {
     const { tmp, ops, PATHS } = await setupOps();
     const lb = createLocalBackend(tmp, PATHS);
     for (let i = 0; i < 50; i++) await lb.appendMemory({ ts: '2026-10-08 10:00:00', event: 'test', tags: [`agent:${String(i).padStart(2,'0')}`] });
-    const start = Date.now();
-    await ops.listTags();
-    const ms = Date.now() - start;
-    assert.ok(ms <= 200, `listTags 耗時 ${ms}ms 超過 200ms`);
+    const { ms, samples } = await medianMs(() => ops.listTags());
+    assert.ok(ms <= 200, `listTags 中位數耗時 ${ms.toFixed(1)}ms（樣本 ${samples.map(s => s.toFixed(1)).join('/')}ms）超過 200ms`);
     await fs.rm(tmp, { recursive: true });
   }),
 ]);
