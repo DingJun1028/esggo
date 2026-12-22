@@ -38,6 +38,18 @@ describe('ADMIN_PASS 未設定/為空時 fail-close', () => {
       confirmBody.indexOf("setRole('admin')"),
     );
   });
+
+  it('拒絕分支與升權分支互斥（else if 鏈，空密碼不會再落入升權）', () => {
+    // 僅驗順序不夠：若 else if 被改成獨立 if，ADMIN_PASS='' 且
+    // adminInput='' 時會先拒絕、再因 '' === '' 執行 setRole('admin')。
+    // 鎖定 else-if 鏈本身，並禁止獨立的密碼比對 if。
+    expect(appSource).toMatch(
+      /if \(!ADMIN_PASS\) \{[^}]*\}\s*else if \(adminInput === ADMIN_PASS\) \{ setRole\('admin'\); setView\('admin'\); \}/,
+    );
+    expect(appSource).not.toMatch(/(?<!else )if \(adminInput === ADMIN_PASS\)/);
+    // 有效密碼仍可成功升權（上一斷言的 else-if 分支即 setRole('admin')）。
+    expect(appSource.match(/setRole\('admin'\)/g)).toHaveLength(1);
+  });
 });
 
 describe('錯誤畫面不顯示 error.stack', () => {
@@ -50,5 +62,14 @@ describe('錯誤畫面不顯示 error.stack', () => {
     expect(mainSource).not.toMatch(/\.stack\b/);
     expect(mainSource).not.toContain('error?.message');
     expect(mainSource).toContain('發生未預期的錯誤，請稍後再試');
+  });
+
+  it('RootErrorBoundary 以 hasError 旗標渲染 fallback，不依 thrown 值 truthiness', () => {
+    // throw falsy 值（null/0/''）時 error 為 falsy，若以 if (error) 判斷
+    // 會重渲染 children 再次 throw，最終白畫面。
+    expect(mainSource).toContain('hasError: false');
+    expect(mainSource).toContain('return { hasError: true, error };');
+    expect(mainSource).toContain('if (this.state.hasError)');
+    expect(mainSource).not.toMatch(/if \(error\) \{/);
   });
 });
