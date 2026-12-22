@@ -4,7 +4,7 @@
 > 對應 Vercel build OOM 修復（a91b4db13）後的 OA-Team 第二大腦持久化基礎建設。
 
 ## 資源清冊
-- **ADB**: OmniUserRAG (`ocid1.autonomousdatabase.oc1.ap-singapore-1.anzwsljrkl3rykyabhb7gbnyoywlteaxfsnnjh43h6smzoz6maja5nvvzioa`)
+- **ADB**: OmniUserRAG (`<RESOURCE_ID>`)
 - **狀態**: AVAILABLE (實測 2026-08-14)
 - **連線**: `omniurag_high` (TCPS, 免 wallet thin 模式)
 - **憑證**: VPS `~/adb_pw.txt` (chmod 600, 不含於 git)

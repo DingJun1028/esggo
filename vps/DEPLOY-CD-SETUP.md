@@ -1,6 +1,6 @@
 # ESGGO 自動部署 (CD) 啟用指南
 
-> 配套 `deploy-oracle.yml`（已合併 main）。本檔說明如何在 GitHub 控制檯啟用自動部署。
+> 配套 `deploy-vps.yml`（已合併 main）。本檔說明如何在 GitHub 控制檯啟用自動部署。
 > 程式碼層三模式已就緒：**bastion**（推薦）/ **direct** / **skip**。設好對應 Secrets 後，push 到 main 即自動部署。
 > **重要：所有密鑰請在 GitHub 控制檯 (Settings → Secrets and variables → Actions) 設定，勿貼在對話/issue（會像之前 Cloudflare/Notion token 一樣暴露）。**
 
@@ -10,8 +10,8 @@
 
 | 模式 | 需要設的 Secrets | 網路前提 | 安全性 |
 |------|-----------------|---------|--------|
-| **bastion**（推薦） | `OCI_*` 7 項 | 不需開公網端口（走 OCI 跳板） | 最佳，維持 bastion-only |
-| **direct** | `VPS_SSH_KEY` + `VPS_HOST` | OCI NSG 需放行 GitHub Actions IP → :22 | 需開公網 22（違反現有安全基線） |
+| **bastion**（推薦） | `OCI_*` 7 項 | 不需開公網端口（走 供應商 跳板） | 最佳，維持 bastion-only |
+| **direct** | `VPS_SSH_KEY` + `VPS_HOST` | 供應商 NSG 需放行 GitHub Actions IP → :22 | 需開公網 22（違反現有安全基線） |
 | **skip**（預設） | 都不設 | — | push 不再紅，保持手動部署 |
 
 `pre-check` job 會自動選：有 `OCI_*` 且未設 `VPS_SSH_KEY` → bastion；有 `VPS_SSH_KEY`+`VPS_HOST` → direct；都無 → skip。
@@ -20,13 +20,13 @@
 
 ## 選項 A：bastion 模式（推薦，不開公網端口）
 
-### A1. 取得 OCI API 憑證（本機 `C:\Users\Administrator\.oci\config` 或 OCI 控制檯）
+### A1. 取得 供應商 API 憑證（本機 `C:\Users\Administrator\.oci\config` 或 供應商 控制檯）
 
 需要的欄位（從 `vps-bastion.py` 已知 region/bastion/target id）：
 
 | Secret 名 | 來源 | 範例/說明 |
 |-----------|------|----------|
-| `OCI_REGION` | `vps-bastion.py` REGION | `ap-singapore-1` |
+| `OCI_REGION` | `vps-bastion.py` REGION | `<VPS_REGION>` |
 | `OCI_TENANCY_OCID` | `~/.oci/config` 的 `tenancy=` | `<TENANCY_OCID>` |
 | `OCI_USER_OCID` | `~/.oci/config` 的 `user=` | `<USER_OCID>` |
 | `OCI_API_FINGERPRINT` | `~/.oci/config` 的 `fingerprint=` | `xx:xx:...:xx` |
@@ -54,14 +54,14 @@ push 一個空改動（或 Actions 頁手動 Run workflow，deploy_mode 選 bast
 
 | Secret 名 | 值 |
 |-----------|-----|
-| `VPS_HOST` | `161.118.248.180` |
+| `VPS_HOST` | `<VPS_HOST>` |
 | `VPS_USER` | `root`（或留空，workflow 預設 root） |
 | `VPS_SSH_KEY` | VPS 私鑰（對應 `/root/.ssh/authorized_keys` 裡的 ed25519 公鑰） |
 
-### B2. OCI 控制檯開 NSG 放行 GitHub Actions IP
+### B2. 供應商 控制檯開 NSG 放行 GitHub Actions IP
 
 GitHub Actions 出口 IP 範圍見官方文檔 `github/houses` 的 `actions` 清單（會變動，建議用 `meta` API 動態取得或用 GitHub App）。
-在 OCI 控制檯 → 網路 → 虛擬雲端網路 → 該 VPS 的子網 NSG → 加 Ingress 規則：
+在 供應商 控制檯 → 網路 → 虛擬雲端網路 → 該 VPS 的子網 NSG → 加 Ingress 規則：
 - 來源：GitHub Actions IP CIDR
 - 協定：TCP，埠：22（或 8042，依 sshd 聽的端口）
 - 動作：允許
@@ -83,7 +83,7 @@ GitHub Actions 出口 IP 範圍見官方文檔 `github/houses` 的 `actions` 清
 
 ## 應用程式 Secrets（選填，設則寫入 VPS `vps/.env`）
 
-`deploy-oracle.yml` 目前**未自動寫 .env**（避免覆蓋 VPS 既有 `.env.production`）。若未來要 CD 也管 .env，可加以下 secrets，並在 workflow 的 Deploy 步驟 un-comment 寫入段：
+`deploy-vps.yml` 目前**未自動寫 .env**（避免覆蓋 VPS 既有 `.env.production`）。若未來要 CD 也管 .env，可加以下 secrets，並在 workflow 的 Deploy 步驟 un-comment 寫入段：
 
 `GROQ_API_KEY` / `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` / `GEMINI_API_KEY` / `AGNES_API` /
 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` /
@@ -96,7 +96,7 @@ GitHub Actions 出口 IP 範圍見官方文檔 `github/houses` 的 `actions` 清
 ## 故障排除
 
 - **bastion 模式 `oci` 命令找不到**：runner 已 `pip install oci-cli`，若仍失敗檢查 region/tenancy OCID 是否正確。
-- **bastion session 未 ACTIVE**：OCI 配額或權限問題，檢查 `OCI_USER_OCID` 是否有 bastion 使用權限。
+- **bastion session 未 ACTIVE**：供應商 配額或權限問題，檢查 `OCI_USER_OCID` 是否有 bastion 使用權限。
 - **direct 模式連不上**：NSG 未放行 / `VPS_SSH_KEY` 與 authorized_keys 不匹配 / 公網 22 仍被擋。
 - **部署後服務沒起**：看 Actions 日誌的 `pnpm build` / `pm2 restart` 輸出；VPS 仍可用 `ssh esggo-bastion` 手動排查。
 

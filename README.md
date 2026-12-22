@@ -4,7 +4,7 @@
 > 一體化 pnpm/turbo monorepo — 從行銷觸點、轉換線索、交付應用到治理平台的完整產品棧
 
 [![CI Green Gate](https://github.com/DingJun1028/esggo/actions/workflows/ci-green-gate.yml/badge.svg)](https://github.com/DingJun1028/esggo/actions/workflows/ci-green-gate.yml)
-[![Deploy to Oracle VPS](https://github.com/DingJun1028/esggo/actions/workflows/deploy-oracle.yml/badge.svg)](https://github.com/DingJun1028/esggo/actions/workflows/deploy-oracle.yml)
+[![Deploy to VPS](https://github.com/DingJun1028/esggo/actions/workflows/deploy-vps.yml/badge.svg)](https://github.com/DingJun1028/esggo/actions/workflows/deploy-vps.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 
 ---
@@ -22,7 +22,7 @@
 | **Learning Center**（`apps/learning-center`） | Berkeley ESG 課程學員中心：作業上傳、回放、Calendly 諮詢 | `esggo-learning-center.web.app` | React 19 + Vite + Firebase |
 | **內部基礎設施** | OmniAgent Gateway（代理匯流排）、JunAikey 萬能元鑰（代理成長層）、OmniTag 標籤、30 蜂群框架 | `omniagent.esggo.co`（內網為主） | Node · WebSocket · NCB/local 雙後端 |
 
-**設計哲學**：5T 協定（Traceable / Transparent / Trustworthy / Transferful / True）＋「零金鑰優先」（工具類產品不需註冊即可用）＋「Cloudflare 邊緣 + Oracle Free Tier 零成本底座」。
+**設計哲學**：5T 協定（Traceable / Transparent / Trustworthy / Transferful / True）＋「零金鑰優先」（工具類產品不需註冊即可用）＋「Cloudflare 邊緣 + 免費層 零成本底座」。
 
 ---
 
@@ -54,8 +54,8 @@ omnisub / omnilivetranslation / translate                   零金鑰工具（�
    esggo.co 主站          *.esggo.co 子域          Workers 前端
         │                       │                  （esggo-web / ftgtours-api）
         ▼                       ▼
-┌─────────────────── Oracle VPS（nginx 反代, PM2 ×6）───────────────────┐
-│  :3000  esggo-core            （Next.js 平台, deploy-oracle.yml）     │
+┌─────────────────── VPS（nginx 反代, PM2 ×6）───────────────────┐
+│  :3000  esggo-core            （Next.js 平台, deploy-vps.yml）     │
 │  :8642  omniagent-gateway     （REST+WSS, API-key 閘）                │
 │  :8788  universal-translator  （翻譯級聯: LibreTranslate→MyMemory）   │
 │  :8791  stt-whisper           （VOSK VoxSpica + faster-whisper, 內網）│
@@ -103,7 +103,7 @@ esggo/
 ├── worker/                # Cloudflare Worker（esggo-web 邊緣）
 ├── docs/                  # ★ 全部架構/ADR/手冊/交付證書（見 §8 文件索引）
 ├── tests/ e2e/            # 單元測試 + Playwright E2E
-├── .github/workflows/     # CI/CD（deploy-oracle / ci-green-gate / learning-center-ci…）
+├── .github/workflows/     # CI/CD（deploy-vps / ci-green-gate / learning-center-ci…）
 ├── ecosystem.config.cjs   # VPS PM2 六服務定義
 ├── pnpm-workspace.yaml    # workspace + overrides（安全釘版正主層）
 └── ARCHITECTURE.md        # ★ 架構分析與產品落地指導
@@ -176,7 +176,7 @@ bash .hermes/auto-repair/ci-gate.sh --list HEAD   # 列出遠端 check 狀態
 
 | 通道 | 標的 | 觸發 | 健康閘 |
 |---|---|---|---|
-| **deploy-oracle.yml** | VPS 全服務（PM2 ×6 + nginx + 磁碟衛生） | push `main` | `esggo.co/health`、`omniagent.esggo.co/health` |
+| **deploy-vps.yml** | VPS 全服務（PM2 ×6 + nginx + 磁碟衛生） | push `main` | `esggo.co/health`、`omniagent.esggo.co/health` |
 | **deploy-cloudflare.yml** | Worker `esggo` 邊緣 | push `main` | — |
 | **deploy-ftg-static.yml** | `/var/www/ftgtours` 靜態 | push `main`（apps/ftg-*） | — |
 | **learning-center-ci.yml** | Firebase + Vercel 雙通道 | push `main`（apps/learning-center） | — |
@@ -197,7 +197,7 @@ node vps/junaikey.mjs awaken                       # 載入覺醒
 node vps/junaikey.mjs doctor                       # 雙後端體檢
 node vps/junaikey.mjs grow "skill-name" "描述" --traits=永恆
 node vps/junaikey.mjs remember "事件摘要"          # 記憶（限長, 勿超欄位上限）
-node vps/junaikey.mjs tag oracle-bv agent:13       # OmniTag 6 維
+node vps/junaikey.mjs tag vps-bv agent:13       # OmniTag 6 維
 ```
 
 ### OmniTag 萬能標籤

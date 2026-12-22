@@ -21,7 +21,7 @@ import oci
 
 DB_ID = os.environ.get(
     'OMNI_ADB_ID',
-    'ocid1.autonomousdatabase.oc1.ap-singapore-1.anzwsljrkl3rykyabhb7gbnyoywlteaxfsnnjh43h6smzoz6maja5nvvzioa')
+    '')
 CONFIG_PATH = os.path.expanduser('~/.oci/config')
 LOG_PATH = os.path.expanduser('~/logs/omni-adb-keepalive.log')
 
