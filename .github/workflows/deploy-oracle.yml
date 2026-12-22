@@ -9,7 +9,7 @@
 #
 # 三種模式 (pre-check 依據 repo Secrets 自動選擇, direct 優先):
 #   direct  : 設好 VPS_SSH_KEY + VPS_HOST → 直連部署 (預設, 已開 22)
-#   bastion : 僅設 OCI_* secrets 且無 VPS_SSH_KEY → 在 Actions 內用 oci SDK 重建 bastion session 跳板部署
+#   bastion : 設 OCI_* secrets + VPS_HOST（SSH 目標主機，必填）→ 在 Actions 內用 oci SDK 重建 bastion session 跳板部署
 #   skip    : 兩者皆未設 → 跳過部署 (不再讓 push 變紅)
 #
 # ⚠️ bastion 模式限制 (2026-07-11 實測): OCI Bastion 要求預先白名單「來源 CIDR」
@@ -23,6 +23,7 @@
 #   選項 (direct, 預設已開 22):
 #     VPS_HOST (<VPS_HOST>), VPS_USER (root), VPS_SSH_KEY (私鑰)
 #   選項 (bastion, 備用, 不需開公網端口):
+#     VPS_HOST (SSH 目標主機, bastion 模式亦必填, 未設 pre-check 會 skip 並警告),
 #     OCI_USER_OCID, OCI_TENANCY_OCID, OCI_REGION (部署需自填),
 #     OCI_API_FINGERPRINT, OCI_API_KEY (PEM 私鑰全文),
 #     OCI_BASTION_ID (<RESOURCE_ID>), OCI_TARGET_RESOURCE_ID (VPS compute instance OCID)
@@ -98,7 +99,7 @@ jobs:
           done
           # 手動 dispatch 選 bastion 且 OCI_* 全設 → 走 bastion (即使 VPS_* 也設著)
           # push 事件 inputs.deploy_mode 為空 → 不會選 bastion, 走下方 direct
-          if [ "${{ inputs.deploy_mode }}" = "bastion" ] && [ "$all_set" = "1" ]; then
+          if [ "${{ inputs.deploy_mode }}" = "bastion" ] && [ "$all_set" = "1" ] && [ -n "$VPS_HOST" ]; then
             echo "mode=bastion" >> $GITHUB_OUTPUT
             echo "::notice::Bastion deploy mode (explicit deploy_mode=bastion, OCI secrets present)"
           elif [ -n "$VPS_SSH_KEY" ] && [ -n "$VPS_HOST" ]; then
@@ -106,7 +107,7 @@ jobs:
             echo "::notice::Direct SSH deploy mode (VPS_SSH_KEY present)"
           else
             echo "mode=skip" >> $GITHUB_OUTPUT
-            echo "::warning::No deploy secrets configured. Skipping auto-deploy. Set VPS_SSH_KEY+VPS_HOST for direct, or OCI_* for bastion."
+            echo "::warning::No deploy secrets configured. Skipping auto-deploy. Set VPS_SSH_KEY+VPS_HOST for direct, or OCI_*+VPS_HOST for bastion (VPS_HOST is required in both modes)."
           fi
 
   # ─── 部署 ───────────────────────────────────────────────────

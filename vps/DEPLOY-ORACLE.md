@@ -41,7 +41,7 @@
 
 ### Step 1: 建立 VPS
 
-1. 登入 [雲端供應商 Console](https://cloud.vps.com)
+1. 登入 [雲端供應商 Console](https://cloud.oracle.com)
 2. 建立 Compute Instance:
    - **Image**: Ubuntu 22.04/24.04 (或 Linux 8)
    - **Shape**: <VPS_SHAPE> (ARM)
@@ -60,13 +60,13 @@
 ssh <SSH_TARGET>
 
 # 下載並執行安裝腳本
-curl -fsSL https://raw.githubusercontent.com/DingJun1028/esggo/main/vps/setup-vps-vps.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/DingJun1028/esggo/main/vps/setup-oracle-vps.sh | sudo bash
 
 # 或手動執行
 git clone https://github.com/DingJun1028/esggo.git /tmp/esggo
 cd /tmp/esggo/vps
-chmod +x setup-vps-vps.sh
-sudo ./setup-vps-vps.sh --domain esggo.ai --email admin@<APP_DOMAIN>
+chmod +x setup-oracle-vps.sh
+sudo ./setup-oracle-vps.sh --domain esggo.ai --email admin@<APP_DOMAIN>
 ```
 
 ### Step 3: 設定環境變數
@@ -197,7 +197,9 @@ cd /opt/esggo
 git pull origin main
 cd vps
 docker compose -f docker-compose.prod.yml build --no-cache
-docker compose -f docker-compose.prod.yml up -d
+# 遷移注意: 保活服務已由 oracle-keepalive 改名 vps-keepalive（container_name 不變），
+# 既有安裝須加 --remove-orphans 清除舊服務容器，否則 container name 衝突
+docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
 # 方法 2: 使用自動更新腳本
 sudo /opt/scripts/esggo-autoupdate.sh
@@ -394,8 +396,8 @@ docker compose -f docker-compose.prod.yml build --no-cache
 
 ## 參考連結
 
-- [雲端供應商免費層](https://www.vps.com/cloud/free/)
-- [雲端供應商免費層 免費層限制](https://docs.vps.com/en-us/iaas/Content/FreeTier/freetier.htm)
-- [供應商 VM 閒置回收政策](https://docs.vps.com/en-us/iaas/Content/FreeTier/freetier_topic-always_free.htm)
+- [雲端供應商免費層](https://www.oracle.com/cloud/free/)
+- [雲端供應商免費層限制](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm)
+- [供應商 VM 閒置回收政策](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-always_free.htm)
 - [Docker Compose 文件](https://docs.docker.com/compose/)
 - [Next.js 部署](https://nextjs.org/docs/deployment)

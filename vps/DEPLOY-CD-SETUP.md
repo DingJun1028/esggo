@@ -1,6 +1,6 @@
 # ESGGO 自動部署 (CD) 啟用指南
 
-> 配套 `deploy-vps.yml`（已合併 main）。本檔說明如何在 GitHub 控制檯啟用自動部署。
+> 配套 `deploy-oracle.yml`（已合併 main）。本檔說明如何在 GitHub 控制檯啟用自動部署。
 > 程式碼層三模式已就緒：**bastion**（推薦）/ **direct** / **skip**。設好對應 Secrets 後，push 到 main 即自動部署。
 > **重要：所有密鑰請在 GitHub 控制檯 (Settings → Secrets and variables → Actions) 設定，勿貼在對話/issue（會像之前 Cloudflare/Notion token 一樣暴露）。**
 
@@ -10,11 +10,11 @@
 
 | 模式 | 需要設的 Secrets | 網路前提 | 安全性 |
 |------|-----------------|---------|--------|
-| **bastion**（推薦） | `OCI_*` 7 項 | 不需開公網端口（走 供應商 跳板） | 最佳，維持 bastion-only |
+| **bastion**（推薦） | `OCI_*` 7 項 + `VPS_HOST` | 不需開公網端口（走 供應商 跳板） | 最佳，維持 bastion-only |
 | **direct** | `VPS_SSH_KEY` + `VPS_HOST` | 供應商 NSG 需放行 GitHub Actions IP → :22 | 需開公網 22（違反現有安全基線） |
 | **skip**（預設） | 都不設 | — | push 不再紅，保持手動部署 |
 
-`pre-check` job 會自動選：有 `OCI_*` 且未設 `VPS_SSH_KEY` → bastion；有 `VPS_SSH_KEY`+`VPS_HOST` → direct；都無 → skip。
+`pre-check` job 會自動選：手動選 bastion 且 `OCI_*` 全設 + `VPS_HOST` 已設 → bastion（`VPS_HOST` 為 SSH 目標主機，bastion 模式亦必填，未設會 skip 並警告）；有 `VPS_SSH_KEY`+`VPS_HOST` → direct；都無 → skip。
 
 ---
 
@@ -33,13 +33,14 @@
 | `OCI_API_KEY` | `~/.oci/key.pem` 全文（含 `-----BEGIN/END-----`） | PEM 私鑰 |
 | `OCI_BASTION_ID` | `vps-bastion.py` BASTION_ID | `<BASTION_OCID>` |
 | `OCI_TARGET_RESOURCE_ID` | `vps-bastion.py` TARGET_ID（VPS instance OCID） | `<INSTANCE_OCID>` |
+| `VPS_HOST` | SSH 目標主機（bastion 跳板後的登入目標，必填） | `<VPS_HOST>` |
 
 > 本機 `~/.oci/config` 已含 tenancy/user/fingerprint；`~/.oci/key.pem` 是 API 私鑰。從本機複製這些值到 GitHub Secrets（不要貼在聊天）。
 
-### A2. 在 GitHub 設 7 個 `OCI_*` Secrets
+### A2. 在 GitHub 設 7 個 `OCI_*` Secrets + `VPS_HOST`
 
 路徑：repo → Settings → Secrets and variables → Actions → New repository secret
-逐個新增上表 7 項。`OCI_API_KEY` 貼整個 PEM 檔內容（含首尾行，換行保留）。
+逐個新增上表 8 項。`OCI_API_KEY` 貼整個 PEM 檔內容（含首尾行，換行保留）。
 
 ### A3. 驗證
 
@@ -83,7 +84,7 @@ GitHub Actions 出口 IP 範圍見官方文檔 `github/houses` 的 `actions` 清
 
 ## 應用程式 Secrets（選填，設則寫入 VPS `vps/.env`）
 
-`deploy-vps.yml` 目前**未自動寫 .env**（避免覆蓋 VPS 既有 `.env.production`）。若未來要 CD 也管 .env，可加以下 secrets，並在 workflow 的 Deploy 步驟 un-comment 寫入段：
+`deploy-oracle.yml` 目前**未自動寫 .env**（避免覆蓋 VPS 既有 `.env.production`）。若未來要 CD 也管 .env，可加以下 secrets，並在 workflow 的 Deploy 步驟 un-comment 寫入段：
 
 `GROQ_API_KEY` / `OPENROUTER_API_KEY` / `OPENROUTER_MODEL` / `GEMINI_API_KEY` / `AGNES_API` /
 `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` /

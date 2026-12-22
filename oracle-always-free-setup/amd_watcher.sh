@@ -31,7 +31,7 @@ while (( i <= MAX )); do
     --availability-domain "$AD" --shape "${VPS_SHAPE:?部署需自填}" \
     --subnet-id "$SUB" --image-id "$IMG" \
     --ssh-authorized-keys-file "$KEY" \
-    --assign-public-ip true --display-name <VPS_INSTANCE> \
+    --assign-public-ip true --display-name "${VPS_INSTANCE:?部署需自填}" \
     --output json 2>&1) || true
 
   if echo "$OUT" | grep -q '"id"'; then

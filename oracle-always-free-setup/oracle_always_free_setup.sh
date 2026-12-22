@@ -51,9 +51,9 @@ jqget() { python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('$1',
 # ---- 1. 確認現有資源 (避免重複佈建) ----
 echo "[1/6] 掃描現有 Always-Free 資源..."
 EXISTING=$(oci compute instance list --compartment-id "$COMPARTMENT_OCID" --region "$REGION" --output json 2>/dev/null)
-ARM_COUNT=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(len([x for x in d if '<VPS_SHAPE>' in x['shape']]))" 2>/dev/null || echo 0)
+ARM_COUNT=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(len([x for x in d if 'A1.Flex' in x['shape']]))" 2>/dev/null || echo 0)
 AMD_COUNT=$(echo "$EXISTING" | python3 -c "import sys,json; d=json.load(sys.stdin)['data']; print(len([x for x in d if 'E2.1' in x['shape']]))" 2>/dev/null || echo 0)
-echo "  現有 ARM(<VPS_SHAPE>): $ARM_COUNT | AMD(E2.1.Micro): $AMD_COUNT"
+echo "  現有 ARM(A1.Flex): $ARM_COUNT | AMD(E2.1.Micro): $AMD_COUNT"
 
 # ---- 2. AMD E2.1.Micro (重試迴圈) ----
 echo "[2/6] 佈建 AMD E2.1.Micro (Always-Free x86, 常態性 Out-of-host-capacity)..."
@@ -153,11 +153,11 @@ cat > "$INVENTORY" <<INV
   "region": "$REGION",
   "tenancy": "$TENANCY_OCID",
   "resources": {
-    "<VPS_INSTANCE>":     "<RESOURCE_ID>",
-    "<VPS_INSTANCE>":  "<RESOURCE_ID>",
-    "<VPS_INSTANCE>": "AVAILABLE",
-    "<VPS_INSTANCE>": "<VPS_HOST>",
-    "<VPS_INSTANCE>": "ACTIVE"
+    "arm_instance_a": "<RESOURCE_ID>",
+    "arm_instance_b": "<RESOURCE_ID>",
+    "autonomous_database": "AVAILABLE",
+    "reserved_ip": "<VPS_HOST>",
+    "load_balancer": "ACTIVE"
   },
   "free_tier_quotas": {
     "arm_ram_gb": 24,

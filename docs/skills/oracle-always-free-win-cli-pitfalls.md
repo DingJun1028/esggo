@@ -8,7 +8,7 @@ license: MIT
 metadata:
   hermes:
     tags: [oci, oracle, always-free, windows, msys, amd, cli]
-    related_skills: [vps-subdomain-deploy, oracle-always-free-ops]
+    related_skills: [esggo-vps-subdomain-deploy, oracle-always-free-ops]
 ---
 # Oracle Always-Free on Windows (oci.exe) — Live Pitfalls & Fixes
 
@@ -58,7 +58,7 @@ AMD free-tier capacity rotates; expect `ServiceError ... code: InternalError, Ou
 ### 5. Keep-alive to prevent ARM reclaim (the real "永久不過期")
 Oracle reclaims idle ARM. On EVERY ARM instance:
 - `/usr/local/bin/keepalive.sh`: tiny CPU blip (`awk 'BEGIN{for(i=0;i<50000;i++){s+=sqrt(i)*sin(i)}}'`),
-  append rotating `/var/log/keepalive-heartbeat.log` (cap 200 lines), `curl -m5 http://<VPS_HOST>/opc/v2/instance/`.
+  append rotating `/var/log/keepalive-heartbeat.log` (cap 200 lines), `curl -m5 http://169.254.169.254/opc/v2/instance/`.
 - crontab: `*/9 * * * * /usr/local/bin/keepalive.sh >> /var/log/keepalive.log 2>&1`
 - Also add a monitoring alarm backstop: `CpuUtilization[1m].mean() < 1` → Notification Topic.
 Verify with `oci compute instance get --instance-id <ocid>` (lifecycle-state RUNNING) + SSH in to check cron.
@@ -101,7 +101,7 @@ a="$*"
 echo '{"data":{"id":"x"}}'; exit 0
 STUB
 chmod +x "$TMP/oci"; rm -f /tmp/ff
-export PATH="$TMP:$PATH" SUPPRESS_LABEL_WARNING=True TENANCY_OCID=<RESOURCE_ID> COMPARTMENT_OCID=<RESOURCE_ID> REGION=ap-singapore-1 AD=xzUx:AD-1 PREFIX=esggo-af INVENTORY="$TMP/inv.json" ADB_ADMIN_PWD='Test123!' SUBNET_ID=<RESOURCE_ID> AMD_IMAGE=<RESOURCE_ID> ARM_IMAGE=<RESOURCE_ID> VCN_ID=<RESOURCE_ID> ALARM_TOPIC_OCID=<RESOURCE_ID>
+export PATH="$TMP:$PATH" SUPPRESS_LABEL_WARNING=True TENANCY_OCID=stub-tenancy COMPARTMENT_OCID=stub-compartment REGION=ap-singapore-1 AD=xzUx:AD-1 PREFIX=esggo-af INVENTORY="$TMP/inv.json" ADB_ADMIN_PWD='Test123!' SUBNET_ID=stub-subnet AMD_IMAGE=stub-amd-image ARM_IMAGE=stub-arm-image VCN_ID=stub-vcn ALARM_TOPIC_OCID=stub-topic VPS_SHAPE=stub-amd-shape VPS_INSTANCE=stub-instance VPS_REGION=stub-region
 bash "$SF" > "$TMP/r.log" 2>&1; echo "exit=$?"
 grep -q "佈建完成" "$TMP/r.log" && echo END:YES; grep -q "Out of host capacity" "$TMP/r.log" && echo RETRY:YES
 grep -q "AMD 佈建成功" "$TMP/r.log" && echo AMD_OK:YES; test -f "$TMP/inv.json" && echo INV:YES

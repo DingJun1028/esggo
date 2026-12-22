@@ -479,7 +479,7 @@ KEEPALIVE
   chmod +x /opt/scripts/vps-keepalive.sh
 
   # 加入 crontab（每 5 分鐘執行）
-  (crontab -l 2>/dev/null | grep -v "vps-keepalive"; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | crontab -
+  (crontab -l 2>/dev/null | grep -v "vps-keepalive" | grep -v "oracle-keepalive"; echo "*/5 * * * * /opt/scripts/vps-keepalive.sh") | crontab -
 
   log "VPS 保活腳本設定完成"
 }
@@ -492,7 +492,8 @@ start_services() {
 
   # 建置並啟動
   docker compose -f docker-compose.prod.yml build --no-cache
-  docker compose -f docker-compose.prod.yml up -d
+  # --remove-orphans: 遷移舊 oracle-keepalive 服務容器，避免 container name 衝突
+  docker compose -f docker-compose.prod.yml up -d --remove-orphans
 
   # 等待健康檢查
   info "等待服務就緒..."

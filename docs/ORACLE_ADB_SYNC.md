@@ -13,6 +13,7 @@
 ## A 項：防回收喚醒（已完成）
 - 腳本: `/opt/esggo/scripts/omni-adb-keepalive.py`
 - 機制: 每月 1 號 03:00 cron，OCI SDK 檢查 ADB 狀態，STOPPED 則 START
+- 遷移注意: 腳本不再內嵌 ADB OCID，cron 須設定環境變數 `OMNI_ADB_ID=<ADB_OCID>`（值只存 VPS cron 環境/受保護設定檔，不進 git）；未設定時腳本直接以 exit 2 拒絕執行
 - 實測: 2026-08-14 跑出 `AVAILABLE (skip)` 確認有效
 
 ## B 項：三 Schema 同步閉環（已完成）
