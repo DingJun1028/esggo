@@ -18,17 +18,16 @@ const Fallback = () => (
 class RootErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { error: null };
+    this.state = { hasError: false, error: null };
   }
   static getDerivedStateFromError(error) {
-    return { error };
+    return { hasError: true, error };
   }
   componentDidCatch(error, info) {
     console.error('[RootErrorBoundary]', error, info.componentStack);
   }
   render() {
-    const { error } = this.state;
-    if (error) {
+    if (this.state.hasError) {
       return <Fallback />;
     }
     return this.props.children;
