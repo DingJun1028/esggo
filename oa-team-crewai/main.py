@@ -23,9 +23,11 @@ from pathlib import Path
 # issue #904：secret 值可能含前置 BOM，須在載入 CrewAI/litellm 前清洗，
 # 否則 Authorization header 編碼拋 UnicodeEncodeError。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from env_sanitize import sanitize_credentials
+from env_sanitize import classify_llm_error, credential_report, sanitize_credentials
 
-sanitize_credentials()
+_changed = sanitize_credentials()
+print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_report()} "
+      f"模型={os.environ.get('OPENAI_MODEL_NAME', '(未設)')}")
 
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
@@ -58,7 +60,12 @@ class OATeamFlow(Flow[SwarmState]):
 
 
 def kickoff():
-    OATeamFlow().kickoff()
+    try:
+        OATeamFlow().kickoff()
+    except Exception as exc:
+        # annotation 是公開可讀的唯一失敗訊號（log 需登入）；分類不含憑證值
+        print(f"::error::crewai-run 失敗分類：{classify_llm_error(exc)}")
+        raise
 
 
 def plot():

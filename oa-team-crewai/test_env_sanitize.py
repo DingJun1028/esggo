@@ -48,3 +48,14 @@ class SanitizeCredentialsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClassifyTest(unittest.TestCase):
+    def test_categories(self):
+        from env_sanitize import classify_llm_error, credential_report
+        self.assertIn("auth-401", classify_llm_error(Exception("Error code: 401 Invalid API Key")))
+        self.assertIn("rate-limit-429", classify_llm_error(Exception("429 rate_limit_exceeded")))
+        self.assertIn("model-404", classify_llm_error(Exception("404 model_not_found")))
+        self.assertIn("bom-encoding", classify_llm_error(UnicodeEncodeError("ascii", "x", 0, 1, "y")))
+        self.assertEqual(credential_report({"GROQ_API_KEY": "gsk_x"})["GROQ_API_KEY"], 5)
+        self.assertEqual(credential_report({})["OPENAI_API_KEY"], 0)

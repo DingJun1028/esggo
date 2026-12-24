@@ -43,3 +43,30 @@ def sanitize_credentials(env=None, names=CREDENTIAL_ENV_NAMES):
                 del env[name]
             changed.append(name)
     return changed
+
+
+def credential_report(env=None, names=CREDENTIAL_ENV_NAMES):
+    """只回報存在與長度（不回顯值），供 CI log 對照 BOM 清洗前後。"""
+    if env is None:
+        env = os.environ
+    return {name: (len(env[name]) if env.get(name) else 0) for name in names}
+
+
+def classify_llm_error(exc):
+    """把 LLM 呼叫失敗分類為可行動類別；不回顯憑證值。
+
+    crewai-run 的 log 需登入才看得到，annotation 是唯一公開訊號，
+    故分類結果會由 main.py 以 ::error:: 寫出，讓下一次 run 可判讀根因。
+    """
+    text = f"{type(exc).__name__}: {exc}".lower()
+    if "unicodeencodeerror" in text or "\\ufeff" in text:
+        return "bom-encoding（憑證仍含 BOM/非 ASCII，清洗未生效或新變數未涵蓋）"
+    if "401" in text or "invalid api key" in text or "authentication" in text:
+        return "auth-401（憑證無效/已撤銷，需輪換該 provider secret）"
+    if "429" in text or "rate limit" in text or "rate_limit" in text:
+        return "rate-limit-429（免費層 TPM/RPD 上限，30 代理蜂群易觸發；降並發/換模型/等重置）"
+    if "404" in text or "model_not_found" in text or "does not exist" in text:
+        return "model-404（模型 id 不存在或已下架，查 provider 模型清單）"
+    if "insufficient_quota" in text or "billing" in text:
+        return "quota-billing（額度/帳單問題）"
+    return f"other（{type(exc).__name__}，需看 run log 細節）"
