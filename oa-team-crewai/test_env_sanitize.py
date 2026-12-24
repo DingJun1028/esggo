@@ -59,3 +59,18 @@ class ClassifyTest(unittest.TestCase):
         self.assertIn("bom-encoding", classify_llm_error(UnicodeEncodeError("ascii", "x", 0, 1, "y")))
         self.assertEqual(credential_report({"GROQ_API_KEY": "gsk_x"})["GROQ_API_KEY"], 5)
         self.assertEqual(credential_report({})["OPENAI_API_KEY"], 0)
+
+
+class CacheBreakpointTest(unittest.TestCase):
+    def test_strip_removes_key_without_mutating(self):
+        from env_sanitize import strip_cache_breakpoint
+        msgs = [{"role": "system", "content": "x", "cache_breakpoint": True},
+                {"role": "user", "content": "y"}]
+        out = strip_cache_breakpoint(msgs)
+        self.assertNotIn("cache_breakpoint", out[0])
+        self.assertIn("cache_breakpoint", msgs[0])
+        self.assertEqual(out[1], msgs[1])
+
+    def test_strip_passthrough_non_list(self):
+        from env_sanitize import strip_cache_breakpoint
+        self.assertEqual(strip_cache_breakpoint("hi"), "hi")

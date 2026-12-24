@@ -23,11 +23,16 @@ from pathlib import Path
 # issue #904：secret 值可能含前置 BOM，須在載入 CrewAI/litellm 前清洗，
 # 否則 Authorization header 編碼拋 UnicodeEncodeError。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from env_sanitize import classify_llm_error, credential_report, sanitize_credentials
+from env_sanitize import (classify_llm_error, credential_report,
+                          install_cache_breakpoint_guard, sanitize_credentials)
 
 _changed = sanitize_credentials()
 print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_report()} "
       f"模型={os.environ.get('OPENAI_MODEL_NAME', '(未設)')}")
+
+# CrewAI 注入的 cache_breakpoint 會被 Groq 拒收（400 unsupported），
+# 在 crew 載入前安裝剝除守衛（no-op 注入 + litellm drop_params/剝除）。
+print(f"cache_breakpoint 守衛：{install_cache_breakpoint_guard()}")
 
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew

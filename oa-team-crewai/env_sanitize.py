@@ -70,3 +70,73 @@ def classify_llm_error(exc):
     if "insufficient_quota" in text or "billing" in text:
         return "quota-billing（額度/帳單問題）"
     return f"other（{type(exc).__name__}，需看 run log 細節）"
+
+
+def strip_cache_breakpoint(messages):
+    """回傳移除 cache_breakpoint 的 messages 副本，不改原物件。
+
+    CrewAI 對所有 provider 注入 cache_breakpoint，僅 Anthropic adapter
+    會處理；Groq 等嚴格 API 直接 400（'messages.0' property
+    'cache_breakpoint' is unsupported）。在送出前剝除即可相容。
+    """
+    if not isinstance(messages, (list, tuple)):
+        return messages
+    cleaned = []
+    for msg in messages:
+        if isinstance(msg, dict) and "cache_breakpoint" in msg:
+            msg = {k: v for k, v in msg.items() if k != "cache_breakpoint"}
+        cleaned.append(msg)
+    return cleaned
+
+
+def install_cache_breakpoint_guard():
+    """停用 CrewAI cache_breakpoint 注入，並在 litellm 送出前剝除。
+
+    雙層防護：① patch crewai.llms.cache.mark_cache_breakpoint 為 no-op
+    （含已載入模組中同名參照）；② wrap litellm.completion/acompletion，
+    剝除 messages 內的 cache_breakpoint 並啟用 drop_params。
+    任一層不存在都不報錯，回傳實際安裝的層清單。
+    """
+    import sys
+    installed = []
+
+    def _noop(msg):
+        return msg
+
+    try:
+        import crewai.llms.cache as _cache
+        _cache.mark_cache_breakpoint = _noop
+        installed.append("crewai-cache-noop")
+        for mod in list(sys.modules.values()):
+            if mod is not None and getattr(mod, "mark_cache_breakpoint", None) is not None:
+                try:
+                    mod.mark_cache_breakpoint = _noop
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    try:
+        import litellm
+        litellm.drop_params = True
+        installed.append("litellm-drop-params")
+        for name in ("completion", "acompletion"):
+            orig = getattr(litellm, name, None)
+            if orig is None or getattr(orig, "_cache_breakpoint_guard", False):
+                continue
+            if name == "completion":
+                def _wrapped(*args, _orig=orig, **kwargs):
+                    if "messages" in kwargs:
+                        kwargs["messages"] = strip_cache_breakpoint(kwargs["messages"])
+                    return _orig(*args, **kwargs)
+            else:
+                async def _wrapped(*args, _orig=orig, **kwargs):
+                    if "messages" in kwargs:
+                        kwargs["messages"] = strip_cache_breakpoint(kwargs["messages"])
+                    return await _orig(*args, **kwargs)
+            _wrapped._cache_breakpoint_guard = True
+            setattr(litellm, name, _wrapped)
+            installed.append(f"litellm-{name}-strip")
+    except Exception:
+        pass
+    return installed
