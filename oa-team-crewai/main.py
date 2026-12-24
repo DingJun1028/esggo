@@ -20,6 +20,13 @@ import os
 import sys
 from pathlib import Path
 
+# issue #904：secret 值可能含前置 BOM，須在載入 CrewAI/litellm 前清洗，
+# 否則 Authorization header 編碼拋 UnicodeEncodeError。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from env_sanitize import sanitize_credentials
+
+sanitize_credentials()
+
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
 from pydantic import BaseModel

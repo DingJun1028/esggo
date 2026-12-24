@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""env_sanitize 回歸測試（issue #904）：python3 -m unittest test_env_sanitize"""
+import unittest
+
+from env_sanitize import clean_credential, sanitize_credentials
+
+
+class CleanCredentialTest(unittest.TestCase):
+    def test_strips_leading_bom(self):
+        self.assertEqual(clean_credential("\ufeffsk-proj-abc"), "sk-proj-abc")
+
+    def test_strips_whitespace_and_bom(self):
+        self.assertEqual(clean_credential("  \ufeffgsk_abc\n"), "gsk_abc")
+
+    def test_keeps_clean_value_untouched(self):
+        self.assertEqual(clean_credential("sk-proj-abc"), "sk-proj-abc")
+
+
+class SanitizeCredentialsTest(unittest.TestCase):
+    def test_bom_key_becomes_ascii_header_safe(self):
+        env = {"OPENAI_API_KEY": "\ufeff" + "k" * 164}
+        changed = sanitize_credentials(env)
+        self.assertEqual(changed, ["OPENAI_API_KEY"])
+        self.assertEqual(len(env["OPENAI_API_KEY"]), 164)
+        # Authorization header 編碼不再拋 UnicodeEncodeError
+        f"Bearer {env['OPENAI_API_KEY']}".encode("ascii")
+
+    def test_clean_env_unchanged(self):
+        env = {"GROQ_API_KEY": "gsk_abc"}
+        self.assertEqual(sanitize_credentials(env), [])
+        self.assertEqual(env["GROQ_API_KEY"], "gsk_abc")
+
+    def test_bom_only_value_removed(self):
+        env = {"OPENAI_API_KEY": "\ufeff "}
+        self.assertEqual(sanitize_credentials(env), ["OPENAI_API_KEY"])
+        self.assertNotIn("OPENAI_API_KEY", env)
+
+    def test_non_ascii_raises_without_leaking_value(self):
+        env = {"OPENAI_API_KEY": "sk-秘密"}
+        with self.assertRaises(ValueError) as ctx:
+            sanitize_credentials(env)
+        self.assertIn("OPENAI_API_KEY", str(ctx.exception))
+        self.assertNotIn("秘密", str(ctx.exception))
+
+    def test_missing_names_skipped(self):
+        self.assertEqual(sanitize_credentials({}), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
