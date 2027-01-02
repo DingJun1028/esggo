@@ -21,13 +21,30 @@ jobs:
       - name: Install uv
         run: curl -LsSf https://astral.sh/uv/install.sh | sh
 
+      - name: 🔍 列出可用模型（診斷用）
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::notice::未設定 GROQ_API_KEY，跳過模型清單"
+            exit 0
+          fi
+          curl -sS -m 20 https://api.groq.com/openai/v1/models \
+            -H "Authorization: Bearer $GROQ_API_KEY" \
+            | jq -r '"可用模型 " + ((.data|length)|tostring) + " 個:", (.data[] | " - " + .id + " | ctx " + ((.context_window // 0)|tostring))'
+
       - name: Run OA-Team 30 Swarm (via uv run)
         env:
           # LLM：優先使用 Groq（litellm 的 groq/ 前綴會讀取 GROQ_API_KEY）。
           # 沒有 GROQ_API_KEY 時，才回落到 CREWAI_API_KEY 或 OPENAI_API_KEY（OpenAI）。
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           FALLBACK_OPENAI_API_KEY: ${{ secrets.CREWAI_API_KEY || secrets.OPENAI_API_KEY }}
-          GROQ_MODEL_NAME: groq/qwen/qwen3.8-27b
+          # 2027-01-02 實測：本帳號僅 11 個模型；llama-3.3-70b 不存在。
+          # qwen3.8-27b ITPM 7000 會撞 7919 輸入；改 gpt-oss-120b（TPM 8000）。
+          GROQ_MODEL_NAME: ${{ vars.GROQ_MODEL_NAME || 'groq/openai/gpt-oss-120b' }}
+          # gpt-oss-120b 免費層 TPM 8000；留 10% 餘裕避免誤差撞牆
+          OA_TPM_BUDGET: '7200'
+          OA_MAX_OUTPUT_TOKENS: '900'
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           if [ -n "$GROQ_API_KEY" ]; then

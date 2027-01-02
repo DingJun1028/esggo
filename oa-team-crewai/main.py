@@ -24,7 +24,8 @@ from pathlib import Path
 # 否則 Authorization header 編碼拋 UnicodeEncodeError。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from env_sanitize import (classify_llm_error, credential_report,
-                          install_cache_breakpoint_guard, sanitize_credentials)
+                          install_cache_breakpoint_guard,
+                          install_output_token_guard, sanitize_credentials)
 
 _changed = sanitize_credentials()
 print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_report()} "
@@ -33,6 +34,15 @@ print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_r
 # CrewAI 注入的 cache_breakpoint 會被 Groq 拒收（400 unsupported），
 # 在 crew 載入前安裝剝除守衛（no-op 注入 + litellm drop_params/剝除）。
 print(f"cache_breakpoint 守衛：{install_cache_breakpoint_guard()}")
+
+# Groq 免費層 TPM 僅 1000，未指定 max_tokens 時以 2048 計必觸 413；
+# 在 crew 載入前壓上限（預設 900，可用 OA_MAX_OUTPUT_TOKENS 覆寫）。
+_token_guard, _token_cap = install_output_token_guard()
+print(f"max_tokens 上限守衛：{_token_guard} cap={_token_cap}")
+
+# TPM 是「每分鐘累計」：單筆合規但加總破表照樣 429，送請求前先排隊。
+from env_sanitize_rate import install_tpm_throttle  # noqa: E402
+print(f"TPM 節流：{install_tpm_throttle()}")
 
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
@@ -59,6 +69,13 @@ class OATeamFlow(Flow[SwarmState]):
     @listen(prepare_task)
     def run_swarm(self):
         crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+        # CrewAI 預設 allow_delegation=True，會替每個代理掛「委派給同事」工具；
+        # gpt-oss 系列會吐壞的 tool call JSON（Failed to parse tool call
+        # arguments as JSON）。純摘要型 swarm 不需要委派，預設關閉。
+        if os.getenv("OA_ALLOW_DELEGATION", "0") != "1":
+            for _agent in crew.agents:
+                _agent.allow_delegation = False
+            print("代理委派：停用（OA_ALLOW_DELEGATION=1 可開回）")
         result = crew.kickoff(inputs={**default_inputs, "task": self.state.task})
         self.state.result = result.raw
         return result
