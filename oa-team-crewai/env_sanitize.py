@@ -15,6 +15,17 @@ CREDENTIAL_ENV_NAMES = (
     "FALLBACK_OPENAI_API_KEY",
 )
 
+# Groq 免費層對部分模型（如 qwen/qwen3.8-27b）的 TPM 僅 1000，且未指定
+# max_tokens 時以 2048 計，必定觸發 413「Request too large」。
+# 明確壓上上限，讓請求落在免費層額度內。
+MAX_OUTPUT_TOKENS_ENV = "OA_MAX_OUTPUT_TOKENS"
+DEFAULT_MAX_OUTPUT_TOKENS = 900
+
+# Groq 免費層 TPM 是「每分鐘累計」：30 代理人 swarm 一次 kickoff 會連續發出
+# 十幾個請求，單筆都在限額內、加總卻破 8000。送請求前先做滾動視窗節流。
+TPM_BUDGET_ENV = "OA_TPM_BUDGET"
+DEFAULT_TPM_BUDGET = 7200
+
 
 def clean_credential(value: str) -> str:
     """去除 BOM 與首尾空白，不動金鑰本體字元。"""
@@ -63,6 +74,8 @@ def classify_llm_error(exc):
         return "bom-encoding（憑證仍含 BOM/非 ASCII，清洗未生效或新變數未涵蓋）"
     if "401" in text or "invalid api key" in text or "authentication" in text:
         return "auth-401（憑證無效/已撤銷，需輪換該 provider secret）"
+    if "request too large" in text or "tokens per minute" in text or "itpm" in text:
+        return "token-limit（TPM/ITPM 超額：需壓 max_tokens、縮 prompt 或換 ITPM 較高模型）"
     if "429" in text or "rate limit" in text or "rate_limit" in text:
         return "rate-limit-429（免費層 TPM/RPD 上限，30 代理蜂群易觸發；降並發/換模型/等重置）"
     if "404" in text or "model_not_found" in text or "does not exist" in text:
@@ -140,3 +153,66 @@ def install_cache_breakpoint_guard():
     except Exception:
         pass
     return installed
+
+
+def resolve_max_output_tokens(env=None):
+    """讀取輸出上限；未設用預設值，非法值明確失敗（不靜默吞掉）。"""
+    if env is None:
+        env = os.environ
+    raw = env.get(MAX_OUTPUT_TOKENS_ENV)
+    if raw is None or str(raw).strip() == "":
+        return DEFAULT_MAX_OUTPUT_TOKENS
+    try:
+        value = int(str(raw).strip())
+    except ValueError:
+        raise ValueError(f"{MAX_OUTPUT_TOKENS_ENV} 需為正整數，收到 {raw!r}") from None
+    if value <= 0:
+        raise ValueError(f"{MAX_OUTPUT_TOKENS_ENV} 需為正整數，收到 {raw!r}")
+    return value
+
+
+def clamp_max_tokens(kwargs, cap=None):
+    """把 max_tokens 壓到上限：未指定則補上，超過則截平，非法值不動。"""
+    if not isinstance(kwargs, dict):
+        return kwargs
+    if cap is None:
+        cap = resolve_max_output_tokens()
+    current = kwargs.get("max_tokens")
+    if current is None:
+        kwargs["max_tokens"] = cap
+        return kwargs
+    try:
+        current_int = int(current)
+    except (TypeError, ValueError):
+        return kwargs
+    if current_int > cap:
+        kwargs["max_tokens"] = cap
+    return kwargs
+
+
+def install_output_token_guard():
+    """在 litellm 送出前壓住 max_tokens，避免免費層 TPM 413。
+
+    與 install_cache_breakpoint_guard 可並存（各自 flag 不同），
+    安裝順序為 cache 先、token 後，外層會呼叫到內層。
+    """
+    installed = []
+    cap = resolve_max_output_tokens()
+    try:
+        import litellm
+        for name in ("completion", "acompletion"):
+            orig = getattr(litellm, name, None)
+            if orig is None or getattr(orig, "_output_token_guard", False):
+                continue
+            if name == "completion":
+                def _wrapped(*args, _orig=orig, **kwargs):
+                    return _orig(*args, **clamp_max_tokens(dict(kwargs), cap))
+            else:
+                async def _wrapped(*args, _orig=orig, **kwargs):
+                    return await _orig(*args, **clamp_max_tokens(dict(kwargs), cap))
+            _wrapped._output_token_guard = True
+            setattr(litellm, name, _wrapped)
+            installed.append(f"litellm-{name}-max-tokens")
+    except Exception:
+        pass
+    return installed, cap
