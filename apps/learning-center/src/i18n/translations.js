@@ -225,7 +225,7 @@ export const translations = {
       },
     },
     error: {
-      generic: '儲存資料時發生錯誤。', confirmAdminPassword: '請輸入管理員密碼。',
+      generic: '儲存資料時發生錯誤。', unexpected: '發生未預期的錯誤，請稍後再試。', confirmAdminPassword: '請輸入管理員密碼。',
       adminWrongPassword: '管理員密碼錯誤', completeRating: '請完成所有評分題目。',
     },
     taPanel: 'TA 助教視角', authPanel: '授權設定',
@@ -456,7 +456,7 @@ export const translations = {
       },
     },
     error: {
-      generic: '储存资料时发生错误。', confirmAdminPassword: '请输入管理员密码。',
+      generic: '储存资料时发生错误。', unexpected: '发生未预期的错误，请稍后再试。', confirmAdminPassword: '请输入管理员密码。',
       adminWrongPassword: '管理员密码错误', completeRating: '请完成所有评分题目。',
     },
     taPanel: 'TA 助教视角', authPanel: '授权设定',
@@ -596,7 +596,7 @@ export const translations = {
       },
     },
     error: {
-      generic: 'An error occurred.', confirmAdminPassword: 'Enter password.',
+      generic: 'An error occurred.', unexpected: 'An unexpected error occurred. Please try again later.', confirmAdminPassword: 'Enter password.',
       adminWrongPassword: 'Wrong password', completeRating: 'Complete all ratings.',
     },
     taPanel: 'TA Panel', authPanel: 'Auth', knowledge: 'Knowledge', knowledgeSearchPlaceholder: 'Search...',

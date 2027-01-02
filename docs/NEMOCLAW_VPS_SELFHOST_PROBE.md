@@ -1,6 +1,6 @@
 # NemoClaw 自托管 VPS 路径 · 只読 Probe 指令卡
 
-> 用户授权: 自託管 NemoClaw (FEAT HERMES). 路径: Oracle VPS (161.118.248.180, Ubuntu 24.04 aarch64 ARM).
+> 用户授权: 自託管 NemoClaw (FEAT HERMES). 路径: VPS (<VPS_HOST>, Ubuntu 24.04 aarch64 ARM).
 > 代理层职责: 规划 + 产生指令. 执行: 用户 VPS 终端 (Docker 沙箱不掛 .ssh, 代理无法代跑 SSH).
 
 ## ⚠️ 前置风险 (诚实)
@@ -10,7 +10,7 @@
 
 ## Step 0: 清理空间 (先跑, 避免 OOM)
 ```bash
-# VPS 终端 (ssh ubuntu@161.118.248.180)
+# VPS 终端 (ssh <SSH_TARGET>)
 df -h /                          # 确认根目录使用率
 free -h                         # 确认 swap/mem
 # 若根目录 >85%: 清 apt / 清 docker / 加 swap

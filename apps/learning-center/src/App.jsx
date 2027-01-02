@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import translations from './i18n/translations';
 
-const ADMIN_PASS = import.meta.env?.VITE_ADMIN_PASS || import.meta.env.VITE_ADMIN_PASS || '';
+const ADMIN_PASS = import.meta.env?.VITE_ADMIN_PASS || import.meta.env.VITE_ADMIN_PASS;
 
 const CardLink = ({ href, icon, title }) => (
   <a href={href} target="_blank" rel="noreferrer" className="bg-white p-5 sm:p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-md hover:border-[#FDB515] transition-all flex flex-col items-center justify-center gap-4 group cursor-pointer min-h-[130px] sm:min-h-[160px]">
@@ -186,7 +186,7 @@ const RecordsView = ({ data, isAdmin, t, lang }) => {
   );
 };
 
-const LayoutShell = ({ children, view, setView, t, lang, setLang, profileMenuRef, user, setProfileMenuOpen, profileMenuOpen, role, handleSignOut }) => (
+const LayoutShell = ({ children, view, setView, t, lang, setLang, profileMenuRef, user, setProfileMenuOpen, profileMenuOpen, role, handleSignOut, onAdminEntry }) => (
   <div className="min-h-screen bg-slate-50 font-sans text-slate-800 pb-20">
     <nav className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap justify-between items-center gap-2 sm:gap-4 sticky top-0 z-50 shadow-sm">
       <div className="flex items-center gap-4">
@@ -227,7 +227,7 @@ const LayoutShell = ({ children, view, setView, t, lang, setLang, profileMenuRef
       </div>
     </nav>
     {children}
-    <footer className="text-center text-slate-400 text-xs mt-12 pb-6">{t.footer}</footer>
+    <footer className="text-center text-slate-400 text-xs mt-12 pb-6">{t.footer}{role !== 'admin' && (<> · <button onClick={onAdminEntry} className="hover:text-[#003262] hover:underline">管理員入口</button></>)}</footer>
   </div>
 );
 
@@ -257,7 +257,7 @@ export default function App() {
   const t = translations[lang];
 
   useEffect(() => {
-    window.onerror = (_msg, _url, _line, _col, err) => { setError(err || new Error(String(_msg))); };
+    window.onerror = (_msg, _url, _line, _col, err) => { console.error(err || _msg); setError(err || new Error(String(_msg))); };
     window.addEventListener('unhandledrejection', (e) => { const err = e?.reason; setError(err || new Error(String(e))); });
     const unsub = initAuth((u) => {
       setUser(u);
@@ -308,7 +308,8 @@ export default function App() {
   };
 
   const confirmAdmin = () => {
-    if (!ADMIN_PASS || adminInput === ADMIN_PASS) { setRole('admin'); setView('admin'); }
+    if (!ADMIN_PASS) { alert('管理員功能未啟用：尚未設定 VITE_ADMIN_PASS，存取已拒絕'); }
+    else if (adminInput === ADMIN_PASS) { setRole('admin'); setView('admin'); }
     else { alert(t.error?.adminWrongPassword || t.admin?.wrongPassword || '管理員密碼錯誤'); }
     setAdminPrompt(false); setAdminInput('');
   };
@@ -336,10 +337,10 @@ export default function App() {
       view={view} setView={setView} t={t} lang={lang} setLang={setLang}
       profileMenuRef={profileMenuRef} user={user} setProfileMenuOpen={setProfileMenuOpen}
       profileMenuOpen={profileMenuOpen}
-      role={role} handleSignOut={handleSignOut}
+      role={role} handleSignOut={handleSignOut} onAdminEntry={() => setAdminPrompt(true)}
     >
       {authMessage && (<div className="max-w-5xl mx-auto mb-4"><div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl p-4">{authMessage}</div></div>)}
-      {error && (<div className="max-w-5xl mx-auto mb-6"><div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-4 whitespace-pre-wrap font-mono">{error?.message}{'\n'}{error?.stack}</div></div>)}
+      {error && (<div className="max-w-5xl mx-auto mb-6"><div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-4 whitespace-pre-wrap font-mono">{t.error?.unexpected || '發生未預期的錯誤，請稍後再試'}</div></div>)}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-1">
         <div className="text-[10px] text-slate-400">{useSupabase ? t.list.storageMode : t.list.localMode}</div>
       </div>
