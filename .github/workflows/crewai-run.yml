@@ -42,6 +42,9 @@ jobs:
           # 2027-01-02 實測：本帳號僅 11 個模型；llama-3.3-70b 不存在。
           # qwen3.8-27b ITPM 7000 會撞 7919 輸入；改 gpt-oss-120b（TPM 8000）。
           GROQ_MODEL_NAME: ${{ vars.GROQ_MODEL_NAME || 'groq/openai/gpt-oss-120b' }}
+          # gpt-oss-120b 免費層 TPM 8000；留 10% 餘裕避免誤差撞牆
+          OA_TPM_BUDGET: '7200'
+          OA_MAX_OUTPUT_TOKENS: '900'
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           if [ -n "$GROQ_API_KEY" ]; then

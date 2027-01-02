@@ -40,6 +40,10 @@ print(f"cache_breakpoint 守衛：{install_cache_breakpoint_guard()}")
 _token_guard, _token_cap = install_output_token_guard()
 print(f"max_tokens 上限守衛：{_token_guard} cap={_token_cap}")
 
+# TPM 是「每分鐘累計」：單筆合規但加總破表照樣 429，送請求前先排隊。
+from env_sanitize_rate import install_tpm_throttle  # noqa: E402
+print(f"TPM 節流：{install_tpm_throttle()}")
+
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
 from pydantic import BaseModel

@@ -21,6 +21,11 @@ CREDENTIAL_ENV_NAMES = (
 MAX_OUTPUT_TOKENS_ENV = "OA_MAX_OUTPUT_TOKENS"
 DEFAULT_MAX_OUTPUT_TOKENS = 900
 
+# Groq 免費層 TPM 是「每分鐘累計」：30 代理人 swarm 一次 kickoff 會連續發出
+# 十幾個請求，單筆都在限額內、加總卻破 8000。送請求前先做滾動視窗節流。
+TPM_BUDGET_ENV = "OA_TPM_BUDGET"
+DEFAULT_TPM_BUDGET = 7200
+
 
 def clean_credential(value: str) -> str:
     """去除 BOM 與首尾空白，不動金鑰本體字元。"""
