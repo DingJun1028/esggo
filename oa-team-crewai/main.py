@@ -24,7 +24,8 @@ from pathlib import Path
 # 否則 Authorization header 編碼拋 UnicodeEncodeError。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from env_sanitize import (classify_llm_error, credential_report,
-                          install_cache_breakpoint_guard, sanitize_credentials)
+                          install_cache_breakpoint_guard,
+                          install_output_token_guard, sanitize_credentials)
 
 _changed = sanitize_credentials()
 print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_report()} "
@@ -33,6 +34,11 @@ print(f"憑證清洗（#904）：修正={_changed or '無'} 長度={credential_r
 # CrewAI 注入的 cache_breakpoint 會被 Groq 拒收（400 unsupported），
 # 在 crew 載入前安裝剝除守衛（no-op 注入 + litellm drop_params/剝除）。
 print(f"cache_breakpoint 守衛：{install_cache_breakpoint_guard()}")
+
+# Groq 免費層 TPM 僅 1000，未指定 max_tokens 時以 2048 計必觸 413；
+# 在 crew 載入前壓上限（預設 900，可用 OA_MAX_OUTPUT_TOKENS 覆寫）。
+_token_guard, _token_cap = install_output_token_guard()
+print(f"max_tokens 上限守衛：{_token_guard} cap={_token_cap}")
 
 from crewai.flow import Flow, listen, start
 from crewai.project import load_crew
