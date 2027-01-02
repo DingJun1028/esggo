@@ -14,14 +14,14 @@
     "verify:matrix": "node scripts/verify-matrix.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
-    "lucide-react": "^1.94.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "autoprefixer": "^10.7.1",
     "eslint": "^10.12.0",
     "eslint-plugin-react": "^7.37.5",
@@ -30,7 +30,7 @@
     "postcss": "^8.5.35",
     "@tailwindcss/postcss": "^4.3.3",
     "tailwindcss": "^4.3.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vitest": "^5.0.3"
   },
   "packageManager": "pnpm@11.5.2"
