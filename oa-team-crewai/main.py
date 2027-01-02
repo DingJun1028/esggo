@@ -69,6 +69,13 @@ class OATeamFlow(Flow[SwarmState]):
     @listen(prepare_task)
     def run_swarm(self):
         crew, default_inputs = load_crew(Path(__file__).with_name("crew.jsonc"))
+        # CrewAI 預設 allow_delegation=True，會替每個代理掛「委派給同事」工具；
+        # gpt-oss 系列會吐壞的 tool call JSON（Failed to parse tool call
+        # arguments as JSON）。純摘要型 swarm 不需要委派，預設關閉。
+        if os.getenv("OA_ALLOW_DELEGATION", "0") != "1":
+            for _agent in crew.agents:
+                _agent.allow_delegation = False
+            print("代理委派：停用（OA_ALLOW_DELEGATION=1 可開回）")
         result = crew.kickoff(inputs={**default_inputs, "task": self.state.task})
         self.state.result = result.raw
         return result
