@@ -27,7 +27,10 @@ jobs:
           # 沒有 GROQ_API_KEY 時，才回落到 CREWAI_API_KEY 或 OPENAI_API_KEY（OpenAI）。
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           FALLBACK_OPENAI_API_KEY: ${{ secrets.CREWAI_API_KEY || secrets.OPENAI_API_KEY }}
-          GROQ_MODEL_NAME: groq/qwen/qwen3.8-27b
+          # Groq 免費層各模型 ITPM 不同：qwen3.8-27b 僅 7000，30 代理人 swarm
+          # 單次輸入約 7.9k 即超額（Requested 7919 > 7000）。llama-3.3-70b
+          # 免費層 ITPM 12,000，留有餘裕；仍是 Groq 直呼、不改呼叫路徑。
+          GROQ_MODEL_NAME: ${{ vars.GROQ_MODEL_NAME || 'groq/llama-3.3-70b-versatile' }}
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           if [ -n "$GROQ_API_KEY" ]; then

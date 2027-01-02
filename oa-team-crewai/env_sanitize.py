@@ -69,8 +69,8 @@ def classify_llm_error(exc):
         return "bom-encoding（憑證仍含 BOM/非 ASCII，清洗未生效或新變數未涵蓋）"
     if "401" in text or "invalid api key" in text or "authentication" in text:
         return "auth-401（憑證無效/已撤銷，需輪換該 provider secret）"
-    if "request too large" in text or "tokens per minute" in text:
-        return "tpm-413（請求量超過免費層 TPM，需壓 max_tokens 或換模型）"
+    if "request too large" in text or "tokens per minute" in text or "itpm" in text:
+        return "token-limit（TPM/ITPM 超額：需壓 max_tokens、縮 prompt 或換 ITPM 較高模型）"
     if "429" in text or "rate limit" in text or "rate_limit" in text:
         return "rate-limit-429（免費層 TPM/RPD 上限，30 代理蜂群易觸發；降並發/換模型/等重置）"
     if "404" in text or "model_not_found" in text or "does not exist" in text:

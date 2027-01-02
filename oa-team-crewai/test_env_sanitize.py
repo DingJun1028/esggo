@@ -139,7 +139,13 @@ class OutputTokenCapTest(unittest.TestCase):
     def test_classify_tpm_413(self):
         from env_sanitize import classify_llm_error
         msg = "Status code: 413 - Request too large on tokens per minute (TPM): Limit 1000, Requested 2048"
-        self.assertIn("tpm-413", classify_llm_error(Exception(msg)))
+        self.assertIn("token-limit", classify_llm_error(Exception(msg)))
+
+    def test_classify_itpm_429(self):
+        from env_sanitize import classify_llm_error
+        msg = ("Rate limit reached ... on input tokens per minute (ITPM): "
+               "Limit 7000, Requested 7919 - Status code: 429")
+        self.assertIn("token-limit", classify_llm_error(Exception(msg)))
 
 
 if __name__ == "__main__":
