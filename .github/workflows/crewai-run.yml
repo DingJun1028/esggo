@@ -39,9 +39,9 @@ jobs:
           # 沒有 GROQ_API_KEY 時，才回落到 CREWAI_API_KEY 或 OPENAI_API_KEY（OpenAI）。
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           FALLBACK_OPENAI_API_KEY: ${{ secrets.CREWAI_API_KEY || secrets.OPENAI_API_KEY }}
-          # 2027-01-02：llama-3.3-70b-versatile 在此帳號回 NotFound（無存取權），
-          # 預設退回已證實存在的 qwen3.8-27b；可用 repo variable 覆寫。
-          GROQ_MODEL_NAME: ${{ vars.GROQ_MODEL_NAME || 'groq/qwen/qwen3.8-27b' }}
+          # 2027-01-02 實測：本帳號僅 11 個模型；llama-3.3-70b 不存在。
+          # qwen3.8-27b ITPM 7000 會撞 7919 輸入；改 gpt-oss-120b（TPM 8000）。
+          GROQ_MODEL_NAME: ${{ vars.GROQ_MODEL_NAME || 'groq/openai/gpt-oss-120b' }}
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           if [ -n "$GROQ_API_KEY" ]; then
